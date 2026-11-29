@@ -12,13 +12,13 @@ Git, Python **3.6+** for the deployment helper, and Docker Compose **2.20.3+**.
 Docker, mailcow, and its database must already be running. Keep your usual mailcow
 backup before installing an addon.
 
-Community Preview 6 includes support for Python **3.6+** and the existing-installation
+Community Preview 6 and newer include support for Python **3.6+** and the existing-installation
 update mode below. Preview 5 and earlier require Python **3.9+**.
 
 ## 1. Download
 
 ```bash
-git clone --branch v0.1.0-preview.6 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui
+git clone --branch v0.1.0-preview.7 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui
 ```
 
 ## 2. Set your mailcow directory
@@ -38,8 +38,8 @@ python3 /opt/mailcow-modern-ui/scripts/manage.py configure --mailcow-dir "$MAILC
 
 The default image pair is pinned in [this preview's release manifest](../deploy/release.json).
 Re-running these commands installs the same UI and API builds.
-The same builds are publicly available as `ghcr.io/feldsam-inc/mailcow-rest-v2:0.1.0-preview.6`
-and `ghcr.io/feldsam-inc/mailcowui-ng:0.1.0-preview.6`; the installer uses their fixed digests.
+The same builds are publicly available as `ghcr.io/feldsam-inc/mailcow-rest-v2:0.1.0-preview.7`
+and `ghcr.io/feldsam-inc/mailcowui-ng:0.1.0-preview.7`; the installer uses their fixed digests.
 
 This adds a managed `include` to `docker-compose.override.yml`, preserves other
 services and comments, generates the application key once, and validates Compose.
@@ -168,7 +168,7 @@ whose two services have ordinary block-style definitions and literal image refer
 in `docker-compose.override.yml`. Use the installer from Preview 6 or newer:
 
 ```bash
-python3 /opt/mailcow-modern-ui/scripts/manage.py update-images --mailcow-dir "$MAILCOW_DIR" --api-image ghcr.io/feldsam-inc/mailcow-rest-v2:0.1.0-preview.6 --ui-image ghcr.io/feldsam-inc/mailcowui-ng:0.1.0-preview.6
+python3 /opt/mailcow-modern-ui/scripts/manage.py update-images --mailcow-dir "$MAILCOW_DIR" --api-image ghcr.io/feldsam-inc/mailcow-rest-v2:0.1.0-preview.7 --ui-image ghcr.io/feldsam-inc/mailcowui-ng:0.1.0-preview.7
 ```
 
 Use published version tags or digests instead of `latest` to pin a fixed pair. This

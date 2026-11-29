@@ -3,8 +3,8 @@
 A modern web interface for mailcow, with compact desktop tables, mobile layouts,
 light and dark themes, and a shared design across administration and account settings.
 
-**[Community Preview 6 — v0.1.0-preview.6](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v0.1.0-preview.6)**
-is the current community prerelease. See its [release notes](docs/releases/0.1.0-preview.6.md)
+**[Community Preview 7 — v0.1.0-preview.7](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v0.1.0-preview.7)**
+is the current community prerelease. See its [release notes](docs/releases/0.1.0-preview.7.md)
 for the fixed component builds, requirements, and validation scope.
 
 **[Install manually](docs/installation.md) · [Install with Ansible](docs/ansible.md) ·
@@ -34,10 +34,9 @@ The [full gallery](https://feldsam-inc.github.io/mailcow-modern-ui/) opens direc
 browser and includes both themes. Use its **Download this showcase** button for an
 offline `.html` copy.
 
-Community Preview 6 adds mailcow 2026-11 support: mailbox groups, shared mailboxes,
-identity synchronization and offboarding, OAuth sync sources, queue controls, and
-legacy API-key management. Earlier supported mailcow versions remain compatible;
-see [compatibility](docs/compatibility.md) before updating mailcow.
+Community Preview 7 updates the API and UI dependencies and ships patched libxml2
+in both images and patched nginx in the UI image. It supports the same mailcow
+releases as Preview 6, including 2026-11. [Compatibility details](docs/compatibility.md).
 
 ## Installation
 
@@ -66,7 +65,7 @@ custom overrides, and stores the application key privately. The API creates its 
 
 Both installers default to the fixed UI/API image digests in
 [deploy/release.json](deploy/release.json). Both images also have the version tag
-`0.1.0-preview.6`, matching the `v0.1.0-preview.6` Git release without its `v` prefix.
+`0.1.0-preview.7`, matching the `v0.1.0-preview.7` Git release without its `v` prefix.
 The component `latest` tags remain a moving development channel and require an explicit
 image override.
 
