@@ -66,9 +66,9 @@ The CI artifact retention is 7 days (14 days for release image evidence).
 
 Before moving `latest` or version tags, the publishing job scans both architectures of the candidate
 image **by digest**. It then promotes that same manifest, retaining build provenance and SBOM attestations.
-The temporary `scan-*` tag is a candidate, not a supported release. A failing scan leaves existing
-release tags untouched. Weekly scans recheck the current `latest` image; pinned older previews must
-also be scanned before recommending them for continued use.
+The combined candidate stays in a runner-local registry until both platform scans pass.
+Weekly scans recheck the current `latest` image. Recheck pinned older previews before recommending
+them for continued use.
 
 Before publishing an installation bundle, `scripts/check-release.py` verifies anonymous registry
 access, both image architectures and their source revisions, and that each preview version tag

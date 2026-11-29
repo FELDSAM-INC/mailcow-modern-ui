@@ -77,6 +77,27 @@ URL selection; Ansible applies `modern_ui_path` from your inventory on every run
 After updating **mailcow itself**, verify that its schema is supported by the API before
 updating these containers. The API readiness check enforces its supported schema list.
 
+## Rspamd UI password
+
+To change the Rspamd web interface password from Modern UI, the API verifies
+the Docker API certificate before sending the password. Stock mailcow generates
+a self-signed certificate for `dockerapi` when that container starts.
+
+From the mailcow directory, copy its **public certificate** through the local
+Docker daemon into the existing read-only templates mount of the REST API.
+
+```bash
+docker compose cp dockerapi-mailcow:/app/dockerapi_cert.pem ./data/assets/templates/dockerapi-cert.pem
+chmod 0644 ./data/assets/templates/dockerapi-cert.pem
+```
+
+Set `RESTV2_DOCKERAPI_CA_FILE=/mailcow/tpls/dockerapi-cert.pem` in `mailcow.conf`
+and use the default endpoint `https://dockerapi:443`. Run the usual add-on update
+to apply this setting. For a custom Compose installation, pass the same variable
+to the `restv2-mailcow` service. Repeat the copy and chmod when dockerapi restarts
+and rotates the certificate. For a custom endpoint, use its CA bundle or a
+certificate trusted by the API image's system trust store.
+
 ## Roll back images
 
 Use the previously recorded API and UI registry digests with `configure`:
