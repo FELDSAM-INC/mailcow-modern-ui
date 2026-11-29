@@ -34,9 +34,10 @@ The [full gallery](https://feldsam-inc.github.io/mailcow-modern-ui/) opens direc
 browser and includes both themes. Use its **Download this showcase** button for an
 offline `.html` copy.
 
-Community Preview 7 updates the API and UI dependencies and ships patched libxml2
-in both images and patched nginx in the UI image. It supports the same mailcow
-releases as Preview 6, including 2026-11. [Compatibility details](docs/compatibility.md).
+Community Preview 7 shows assigned domain quota, helps administrators free quota for
+new mailboxes, and filters sync sources by destination mailbox. System & Containers
+shows the installed UI version. Both images include dependency and security updates.
+Supported mailcow versions include 2026-09a, 2026-10 and 2026-11. [Compatibility details](docs/compatibility.md).
 
 ## Installation
 
