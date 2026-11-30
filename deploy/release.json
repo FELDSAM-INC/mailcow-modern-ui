@@ -16,12 +16,12 @@
   },
   "images": {
     "api": {
-      "revision": "395530147513c2a4413713f97862f1fb8bd2ad80",
-      "image": "ghcr.io/feldsam-inc/mailcow-rest-v2@sha256:61c95ed761572acf7f6e78a1a53045972e7a69cc29ad4e6862813ece3cf5cc4a"
+      "revision": "399ff766a7f4b0f3fd7d030d748dab5de9a0e495",
+      "image": "ghcr.io/feldsam-inc/mailcow-rest-v2@sha256:7b3675aa0f28f0c1ff7f6c5069757aeffae3777ff0cb8d3fc7263b4c43f922c4"
     },
     "ui": {
-      "revision": "8c51e64eae6ab4875b0389989a1be949a646b005",
-      "image": "ghcr.io/feldsam-inc/mailcowui-ng@sha256:50c250bc773395273b918d2d4eb8a1de092c8a2c2768cf879c7d0bb6981ab09b"
+      "revision": "517d2cf578042f0d56af3f9c0e3960a24a6244eb",
+      "image": "ghcr.io/feldsam-inc/mailcowui-ng@sha256:4beee7e637609efef2f95354def5ca9561602d2bbe2316a0bb987db8876687b2"
     }
   }
 }
