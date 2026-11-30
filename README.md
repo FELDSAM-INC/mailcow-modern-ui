@@ -37,15 +37,17 @@ offline `.html` copy.
 Community Preview 7 shows assigned domain quota, helps administrators free quota for
 new mailboxes, and filters sync sources by destination mailbox. System & Containers
 shows the installed UI version. Both images include dependency and security updates.
-Supported mailcow versions include 2026-09a, 2026-10 and 2026-11. [Compatibility details](docs/compatibility.md).
+Preview 7 requires mailcow 2026-11 and its November database schema. [Compatibility details](docs/compatibility.md).
 
 ## Installation
 
 Install on an **existing, running mailcow server** with HTTPS.
-Use **mailcow `2026-09a` or newer**, including **`2026-10` and `2026-11`**.
-Older releases remain untested: `2026-09` shares the accepted schema, while releases
-through `2026-07b` currently fail the API's schema check.
-See [compatibility and the database schema check](docs/compatibility.md).
+Upgrade upstream mailcow to the latest November patch release before installing the addon.
+The installer checks the mailcow Compose schema declaration and the API checks the live database
+before starting. Versions `2026-11`, `2026-11a` and `2026-11b` declare schema `02112026_1600`.
+
+[Compatibility and schema history](docs/compatibility.md) · [November features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v0.1.0-preview.7/docs/mailcow-2026-11.md)
+
 This is a community development preview, maintained independently of the mailcow project.
 
 Both installation paths pull public images for **Linux AMD64 and ARM64**.
@@ -103,7 +105,7 @@ The [gallery maintenance guide](docs/showcase.md) explains screenshot provenance
 offline packaging, and GitHub Pages hosting.
 
 The separate routing integration check starts disposable Docker containers using the
-mailcow `2026-09a` nginx templates. It needs Jinja2 (also installed with Ansible):
+mailcow `2026-11` nginx templates. It needs Jinja2 (also installed with Ansible):
 
 ```bash
 python3 scripts/test-nginx.py

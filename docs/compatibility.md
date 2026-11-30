@@ -1,35 +1,15 @@
-# mailcow compatibility
+# Compatibility
 
-Use **mailcow 2026-09a or newer**, including **2026-10 and 2026-11**.
-Community Preview 6 and newer include API, UI and installer support for the November release.
-Preview 5 and earlier do **not** support its new schema; update both component images
-before using mailcow 2026-11. [Feature and migration notes](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v0.1.0-preview.7/docs/mailcow-2026-11.md).
-Older releases have not been fully tested. History confirms that `2026-09` shares the
-accepted schema; releases through `2026-07b` use older schemas and currently fail API readiness.
+Community Preview 7 requires mailcow 2026-11 and database schema `02112026_1600`.
+Update upstream mailcow before updating the API and UI. Use the latest upstream patch release.
+The installer checks the effective `php-fpm-mailcow` Compose environment. The API separately
+checks the running database before migrations and startup.
 
-| mailcow release | Compatibility evidence |
-| --- | --- |
-| `2026-09a` | Supported; the database fixture and nginx integration tests use this baseline. |
-| `2026-10` | Supported; installation with Ansible, root URL mode, mobile/desktop login, API readiness, and the classic interface were verified on a running server. |
-| `2026-11` | Supported since Preview 6. Tested with the upstream SQL fixture, version-dependent controls and nginx routing. |
-| `2026-09` | Schema definition is identical to `2026-09a` and `2026-10`; full installation remains untested. |
-| `2026-07b` and earlier | Older schemas; currently rejected by the API's readiness check. |
-
-## Database schema
-
-The API in Previews 6 and 7 accepts database schemas **`18082026_1200`** and **`02112026_1600`**.
-The latter is declared by `DB_VERSION` in upstream 2026-11 Compose configuration. Both
-[`2026-09a`](https://github.com/mailcow/mailcow-dockerized/blob/2026-09a/data/web/inc/init_db.inc.php)
-and [`2026-10`](https://github.com/mailcow/mailcow-dockerized/blob/2026-10/data/web/inc/init_db.inc.php)
-declare the September/October schema. Compatibility is checked by schema, not by an exact mailcow release name.
-
-The complete `init_db.inc.php` file is byte-identical in `2026-09`, `2026-09a`, and
-`2026-10`. This establishes schema compatibility, rather than full acceptance of every
-feature on an older release.
-
-The same readiness check applies to older releases. A newer release that changes the schema
-may require an updated API image; see the API's
-[supported schemas](https://github.com/FELDSAM-INC/mailcow-rest-v2#supported-mailcow-releases).
+Upstream [2026-11](https://github.com/mailcow/mailcow-dockerized/blob/2026-11/docker-compose.yml),
+[2026-11a](https://github.com/mailcow/mailcow-dockerized/blob/2026-11a/docker-compose.yml) and
+[2026-11b](https://github.com/mailcow/mailcow-dockerized/blob/2026-11b/docker-compose.yml)
+declare the same database schema. A future schema change needs a validated API release.
+Preview 6 was the last preview supporting the September/October schema.
 
 ## Schema history
 

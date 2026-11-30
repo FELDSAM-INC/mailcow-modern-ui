@@ -76,7 +76,7 @@ def run(args, cwd):
     return result.stdout
 
 
-def compose(root, *args):
+def compose(root, *args, include_override=True):
     command = [
         "docker",
         "compose",
@@ -85,7 +85,7 @@ def compose(root, *args):
         "-f",
         "docker-compose.yml",
     ]
-    if (root / "docker-compose.override.yml").exists():
+    if include_override and (root / "docker-compose.override.yml").exists():
         command += ["-f", "docker-compose.override.yml"]
     return run(command + list(args), root)
 
@@ -259,14 +259,21 @@ def replace_service_images(text, images):
     return "".join(output)
 
 
-def compose_model(root):
+def compose_model(root, include_override=True):
     try:
-        model = json.loads(compose(root, "config", "--format", "json"))
+        model = json.loads(compose(root, "config", "--format", "json", include_override=include_override))
         if not isinstance(model, dict) or not isinstance(model.get("services"), dict):
             raise ValueError()
         return model
     except (ValueError, TypeError):
         raise InstallError("Cannot validate the existing Compose configuration.") from None
+
+
+def require_supported_schema(model):
+    release = json.loads((SOURCE / "deploy/release.json").read_text())["mailcow"]
+    environment = model["services"].get("php-fpm-mailcow", {}).get("environment") or {}
+    if environment.get("DB_VERSION") not in release["supportedSchemas"]:
+        raise InstallError("Update mailcow to " + release["release"] + " or a supported patch release before installing this addon.")
 
 
 def update_images(root, api_image, ui_image):
@@ -281,6 +288,7 @@ def update_images(root, api_image, ui_image):
     images = dict(zip(SERVICES, map(image_reference, (api_image, ui_image))))
     text = replace_service_images(previous[0].decode(), images)
     before = compose_model(root)
+    require_supported_schema(before)
     expected = copy.deepcopy(before)
     for service, image in images.items():
         if not isinstance(expected["services"].get(service), dict):
@@ -337,6 +345,8 @@ def configure(root, api_image, ui_image):
         raise InstallError(
             "Existing site.restv2.custom or root-mode files found. Migrate the existing installation first."
         )
+    # The addon override may itself need repair (e.g. a missing key file).
+    require_supported_schema(compose_model(root, include_override=False))
     directory = private_directory(root)
     key = key_value(root, directory)
     template = (SOURCE / "deploy/compose.yml").read_text()

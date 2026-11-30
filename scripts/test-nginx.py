@@ -57,7 +57,7 @@ def request(origin, path, method="GET", host="mail.example.org", data=None, head
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", choices=["2026-09a", "2026-11"], default="2026-09a")
+    parser.add_argument("--upstream", choices=["2026-09a", "2026-11"], default="2026-11")
     parser.add_argument("--ui-source", type=Path)
     parser.add_argument("--ui-dist", type=Path)
     parser.add_argument("--browser-script", type=Path)

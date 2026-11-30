@@ -3,15 +3,14 @@
   "name": "Community Preview 7",
   "prerelease": true,
   "mailcow": {
-    "release": "2026-09a",
-    "schema": "18082026_1200",
+    "release": "2026-11",
+    "schema": "02112026_1600",
     "supportedReleases": [
-      "2026-09a",
-      "2026-10",
-      "2026-11"
+      "2026-11",
+      "2026-11a",
+      "2026-11b"
     ],
     "supportedSchemas": [
-      "18082026_1200",
       "02112026_1600"
     ]
   },

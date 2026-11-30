@@ -4,9 +4,8 @@ Run Ansible on your workstation or automation host. It connects over SSH to an
 **existing, running mailcow server**. The deployment helper in Preview 6 and newer supports Python 3.6+
 (Preview 5 and earlier require Python 3.9+). The server's Python version must also be supported
 by your controller's Ansible release. The server needs Docker Compose 2.20.3+, mailcow
-**2026-09a or newer** (including **2026-10 and 2026-11**), and a working HTTPS URL.
-Older mailcow releases remain untested. `2026-09` shares the accepted schema; releases
-through `2026-07b` currently fail the API's schema check.
+**2026-11** with its latest upstream patches, and a working HTTPS URL.
+Upgrade mailcow before running the Preview 7 playbook.
 See [compatibility and the database schema check](compatibility.md).
 
 The playbook uses only `ansible-core` built-in modules; no Galaxy collections or

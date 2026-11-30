@@ -50,6 +50,10 @@ class InstallationTests(unittest.TestCase):
         self.env_patch.start()
         self.addCleanup(self.env_patch.stop)
         (self.root / "docker-compose.yml").write_text("""services:
+  php-fpm-mailcow:
+    image: example.invalid/php:test
+    environment:
+      DB_VERSION: "02112026_1600"
   mysql-mailcow:
     image: example.invalid/mysql:test
     networks: [mailcow-network]
@@ -100,6 +104,14 @@ COMPOSE_PROJECT_NAME=modern-ui-test
         (templates / "nginx.conf.j2").write_text("map $sogo_auth_internal $mailcow_client_ip { default $remote_addr; }\n")
         self.assertIn("REMOTE_ADDR $mailcow_client_ip;", manage.nginx_template(self.root, "site.restv2.custom"))
         self.assertIn("X-Real-IP $mailcow_client_ip;", manage.nginx_template(self.root, "modern-ui-root-proxy.custom"))
+
+    def test_old_schema_is_refused_before_configuring_the_addon(self):
+        compose_file = self.root / "docker-compose.yml"
+        compose_file.write_text(compose_file.read_text().replace('02112026_1600', '18082026_1200'))
+        with self.assertRaisesRegex(manage.InstallError, "Update mailcow"):
+            self.configure()
+        self.assertFalse((self.root / "docker-compose.override.yml").exists())
+        self.assertFalse((self.root / "modern-ui").exists())
 
     def test_cli_defaults_install_the_fixed_preview_pair(self):
         release = json.loads((manage.SOURCE / "deploy/release.json").read_text())
@@ -317,13 +329,21 @@ services:
         self.assertFalse(manage.update_images(self.root, api, ui))
         self.assertIn("# locally built API", (self.root / "docker-compose.override.yml").read_text())
 
+    def test_legacy_image_update_requires_the_november_schema_before_editing(self):
+        original = self.legacy_installation()
+        compose_file = self.root / "docker-compose.yml"
+        compose_file.write_text(compose_file.read_text().replace("02112026_1600", "18082026_1200"))
+        with self.assertRaisesRegex(manage.InstallError, "Update mailcow"):
+            manage.update_images(self.root, "example.invalid/api:new", "example.invalid/ui:new")
+        self.assertEqual((self.root / "docker-compose.override.yml").read_text(), original)
+
     def test_existing_update_rolls_back_when_other_effective_settings_change(self):
         original = self.legacy_installation()
         execute = manage.compose
         reads = []
 
-        def changed_configuration(root, *args):
-            result = execute(root, *args)
+        def changed_configuration(root, *args, **kwargs):
+            result = execute(root, *args, **kwargs)
             if args == ("config", "--format", "json"):
                 reads.append(True)
                 if len(reads) == 2:

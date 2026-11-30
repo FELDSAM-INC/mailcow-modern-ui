@@ -3,9 +3,8 @@
 Run these commands on an **existing mailcow server**, as root or with `sudo`.
 Use one block at a time and stop if it fails.
 
-Use mailcow **2026-09a or newer**, including **2026-10 and 2026-11**. Older releases remain untested:
-`2026-09` shares the accepted schema, while releases through `2026-07b` currently fail
-the API's schema check. See [compatibility and schema history](compatibility.md).
+Upgrade mailcow to the latest 2026-11 patch before installing Preview 7.
+The required database schema is `02112026_1600`. [Compatibility and schema history](compatibility.md).
 
 You also need a working HTTPS certificate,
 Git, Python **3.6+** for the deployment helper, and Docker Compose **2.20.3+**.
