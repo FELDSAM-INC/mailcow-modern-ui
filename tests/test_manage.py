@@ -306,6 +306,31 @@ services:
         (self.root / "data/conf/nginx/site.restv2.custom").write_text("existing operator routes\n")
         return text
 
+    def test_host_update_refuses_a_fresh_installation(self):
+        with self.assertRaisesRegex(manage.InstallError, "must already be configured"):
+            manage.update(self.root, None, None)
+        self.assertFalse((self.root / "modern-ui").exists())
+
+    def test_host_update_preserves_configured_pair_when_the_second_pull_fails(self):
+        original = self.legacy_installation()
+        run = manage.run
+        pulled = []
+
+        def docker(args, root):
+            if args[:2] == ["docker", "pull"]:
+                pulled.append(args[2])
+                if len(pulled) == 2:
+                    raise manage.InstallError("pull failed")
+                return ""
+            self.assertNotIn("up", args)
+            return run(args, root)
+
+        with patch.object(manage, "run", side_effect=docker):
+            with self.assertRaisesRegex(manage.InstallError, "pull failed"):
+                manage.update(self.root, "example.invalid/api:new", None)
+        self.assertEqual(pulled, ["example.invalid/api:new", "example.invalid/ui:old"])
+        self.assertEqual((self.root / "docker-compose.override.yml").read_text(), original)
+
     def test_existing_update_changes_only_images_and_preserves_branding_key_and_routes(self):
         original = self.legacy_installation()
         secret = (self.root / "restv2/restv2.env").read_bytes()

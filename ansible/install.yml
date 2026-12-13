@@ -30,6 +30,24 @@
           Set mailcow_dir and mailcow_url in your inventory. This playbook applies
           changes; use --syntax-check for syntax validation, not --check.
 
+    - name: Check services before updating an existing host
+      ansible.builtin.command:
+        argv: [docker, compose, --env-file, mailcow.conf, -f, docker-compose.yml, -f, docker-compose.override.yml, config, --services]
+        chdir: "{{ mailcow_dir }}"
+      changed_when: false
+      register: modern_ui_services
+      failed_when: false
+      when: modern_ui_update_only | default(false) | bool
+
+    - name: Require an existing API and UI for an update
+      ansible.builtin.assert:
+        that:
+          - modern_ui_services.rc == 0
+          - "'restv2-mailcow' in modern_ui_services.stdout_lines"
+          - "'ng-mailcow' in modern_ui_services.stdout_lines"
+        fail_msg: Both Modern UI services must already be configured. Use ansible/install.yml for a new host.
+      when: modern_ui_update_only | default(false) | bool
+
     - name: Create deployment tools directories
       ansible.builtin.file:
         path: "{{ modern_ui_tools_dir }}/{{ item }}"
@@ -56,6 +74,14 @@
         - deploy/nginx/modern-ui-root-proxy.custom
         - deploy/sources.json
         - deploy/release.json
+
+    - name: Install the host update command
+      ansible.builtin.copy:
+        src: "{{ modern_ui_source }}/update.sh"
+        dest: "{{ modern_ui_tools_dir }}/update.sh"
+        owner: root
+        group: root
+        mode: '0755'
 
     - name: Configure the addon or update the existing custom installation
       ansible.builtin.command:

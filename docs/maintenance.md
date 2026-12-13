@@ -32,50 +32,45 @@ docker image inspect --format '{{json .RepoDigests}}' "$(docker inspect --format
 
 ## Update
 
-For an Ansible installation, fetch tags and check out the desired release in the
-controller's repository, then rerun the playbook with the same inventory. Remove any
-image overrides from the inventory to use that release's default image pair.
-For a manual installation, fetch the release tags:
+The updater is available on the installer's `main` branch after Preview 7. If your
+manual checkout or Ansible controller is still on the Preview 7 tag, get the new
+tools in a separate directory once:
 
 ```bash
-git -C /opt/mailcow-modern-ui fetch --tags origin
+git clone --branch main --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui-tools
 ```
 
-Select the release to install (replace the tag below when a newer release is available):
+On the mailcow host, refresh both images already selected in Compose:
 
 ```bash
-git -C /opt/mailcow-modern-ui checkout v0.1.0-preview.7
+/opt/mailcow-modern-ui-tools/update.sh --mailcow-dir "$MAILCOW_DIR"
 ```
+
+A moving tag such as `:latest` picks up a new image. A digest stays pinned.
+To move to the release pair in the selected installer's `deploy/release.json`,
+run the updater from that checkout with `--release-images`. Check the release
+and schema requirements first.
 
 ```bash
-python3 /opt/mailcow-modern-ui/scripts/manage.py configure --mailcow-dir "$MAILCOW_DIR"
+/opt/mailcow-modern-ui-tools/update.sh --mailcow-dir "$MAILCOW_DIR" --release-images
 ```
 
-That command selects the image digests from the checked-out release's
-`deploy/release.json`. If you use custom images, pass the intended `--api-image`
-and `--ui-image` values again. The existing application key is preserved.
+For custom images, pass `--api-image REF` and/or `--ui-image REF`. The host command
+pulls both images, starts the two services, waits for readiness, refreshes the saved
+routes on managed installations and restarts Ofelia. Custom installations keep
+their existing routing and branding. Verify the public URLs as in the
+[installation guide](installation.md#9-verify-and-sign-in).
+
+On an Ansible controller, use the same inventory as for installation. Its explicit
+image settings take precedence over the release manifest. Ansible checks both URLs
+over HTTPS and installs the host command in `modern_ui_tools_dir`.
 
 ```bash
-docker compose pull restv2-mailcow ng-mailcow
+/opt/mailcow-modern-ui-tools/update.sh --inventory /path/to/inventory.yml --limit mail.example.org
 ```
 
-```bash
-docker compose up -d --no-deps --wait --wait-timeout 180 restv2-mailcow ng-mailcow
-```
-
-```bash
-python3 /opt/mailcow-modern-ui/scripts/manage.py activate --mailcow-dir "$MAILCOW_DIR"
-```
-
-```bash
-docker compose restart ofelia-mailcow
-```
-
-Check both public URLs as in the [installation guide](installation.md#9-verify-and-sign-in).
-Use `/` for the UI check if you selected root mode. Manual activation preserves the saved
-URL selection; Ansible applies `modern_ui_path` from your inventory on every run.
-After updating **mailcow itself**, verify that its schema is supported by the API before
-updating these containers. The API readiness check enforces its supported schema list.
+The [Ansible update playbook](ansible.md#updates-and-pinned-versions) accepts the usual
+Ansible options. Keep persistent changes to image pins in the inventory.
 
 ## Rspamd UI password
 
@@ -106,8 +101,7 @@ Use the previously recorded API and UI registry digests with `configure`:
 python3 /opt/mailcow-modern-ui/scripts/manage.py configure --mailcow-dir "$MAILCOW_DIR" --api-image ghcr.io/feldsam-inc/mailcow-rest-v2@sha256:PREVIOUS_API_DIGEST --ui-image ghcr.io/feldsam-inc/mailcowui-ng@sha256:PREVIOUS_UI_DIGEST
 ```
 
-Replace the placeholders, then repeat the pull, start, activate, and Ofelia commands
-above. Check compatibility notes before downgrading: changing images does not reverse
+Replace the placeholders, then run the host updater with the configured image pair. Check compatibility notes before downgrading: changing images does not reverse
 database migrations. If a release needs a database rollback, restore its matching backup.
 Before reverting to a UI image without root-routing support, switch back to `/ng/` using
 `activate --ui-path /ng/ --mailcow-dir "$MAILCOW_DIR"`.

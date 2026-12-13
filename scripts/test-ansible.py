@@ -126,7 +126,7 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
         }
         env = {
             **os.environ,
-            "PATH": str(bindir) + ":" + os.environ["PATH"],
+            "PATH": str(bindir) + ":" + str(Path(playbook).parent) + ":" + os.environ["PATH"],
             "SSL_CERT_FILE": str(cert),
             "MODERN_UI_TEST_ROOT": str(root),
             "ANSIBLE_NOCOLOR": "1",
@@ -147,8 +147,13 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
             inventory.write_text(
                 json.dumps({"all": {"children": {"mailcow": {"hosts": {"fixture": options}}}}})
             )
+            update = [str(REPO / "update.sh"), "--inventory", str(inventory), "--limit", "fixture"]
+            if attempt == 1:
+                refused = subprocess.run(update, env=env, text=True, capture_output=True, timeout=120)
+                assert refused.returncode and "Both Modern UI services" in refused.stdout, refused.stdout + refused.stderr
+                assert not (root / "tools").exists()
             result = subprocess.run(
-                [str(playbook), "-i", str(inventory), str(REPO / "ansible/install.yml")],
+                [str(playbook), "-i", str(inventory), str(REPO / "ansible/install.yml")] if attempt == 1 else update,
                 env=env,
                 text=True,
                 capture_output=True,
@@ -156,6 +161,7 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
             )
             if result.returncode:
                 raise AssertionError(result.stdout + result.stderr)
+            assert os.access(root / "tools/update.sh", os.X_OK)
             recap = next(line for line in result.stdout.splitlines() if "unreachable=" in line)
             if attempt in (2, 6, 8):
                 assert re.search(r"changed=0\b", recap), recap
@@ -190,6 +196,9 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
         assert not any("pull" in command for command in commands), (
             "Inventory pull=false was ignored"
         )
+        # Run the actual host command copied by Ansible, from the mailcow directory.
+        subprocess.run([str(root / "tools/update.sh")], cwd=root, env=env, check=True)
+        assert (root / "modern-ui/secrets.env").read_bytes() == original_key
         legacy = fixture.InstallationTests()
         legacy.setUp()
         try:
@@ -210,7 +219,7 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
             }
             legacy_env = {
                 **env,
-                "PATH": str(legacy_bin) + ":" + os.environ["PATH"],
+                "PATH": str(legacy_bin) + ":" + env["PATH"],
                 "MODERN_UI_TEST_ROOT": str(legacy_root),
             }
             legacy_inventory = legacy_root / "inventory.json"
@@ -224,7 +233,7 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
             expected_model["services"]["ng-mailcow"]["image"] = legacy_options["modern_ui_web_image"]
             for attempt in (1, 2):
                 result = subprocess.run(
-                    [str(playbook), "-i", str(legacy_inventory), str(REPO / "ansible/install.yml")],
+                    [str(REPO / "update.sh"), "--inventory", str(legacy_inventory)],
                     env=legacy_env, text=True, capture_output=True, timeout=120,
                 )
                 if result.returncode:
@@ -245,6 +254,15 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
             ] * 2
             assert sum("restart" in command for command in legacy_commands) == 1
             assert not any("exec" in command for command in legacy_commands), "Existing nginx routes must stay unchanged"
+            subprocess.run(
+                [str(REPO / "update.sh"), "--mailcow-dir", str(legacy_root), "--release-images"],
+                env=legacy_env, check=True,
+            )
+            after = fixture.manage.compose_model(legacy_root)
+            for service, component in zip(fixture.manage.SERVICES, ("api", "ui")):
+                expected_model["services"][service]["image"] = release["images"][component]["image"]
+            assert after == expected_model
+            assert (legacy_root / "data/conf/nginx/site.restv2.custom").read_bytes() == legacy_routes
         finally:
             legacy.doCleanups()
         print(

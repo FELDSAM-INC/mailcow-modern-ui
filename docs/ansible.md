@@ -59,23 +59,25 @@ It uses the same configuration helper and template as manual installation.
 
 ## Updates and pinned versions
 
-Check out the desired release tag on the controller and run the same playbook again.
-The default images are the fixed pair in [deploy/release.json](../deploy/release.json).
-From the controller's `mailcow-modern-ui` directory, fetch the release tags:
+The original `ansible/install.yml` handles both initial installation and updates.
+The tools on `main` after Preview 7 also include an update-only playbook. Run it from
+the controller with your existing inventory:
 
 ```bash
-git fetch --tags origin
+ansible-playbook -i ansible/inventory.yml ansible/update.yml
 ```
 
-Select the desired release (replace this tag when a newer release is available):
+The shell entry point runs the same playbook and forwards options such as `--limit`:
 
 ```bash
-git checkout v0.1.0-preview.7
+./update.sh --inventory ansible/inventory.yml --limit mail.example.org
 ```
 
-Then rerun the install command with the same inventory. The application key is retained.
-Unchanged container/configuration state does not trigger an nginx reload or
-Ofelia restart. Pulling checks for a newer image; a new image can recreate its service.
+It verifies both add-on services are already configured before applying changes.
+Explicit inventory image settings take precedence. With those settings omitted,
+the controller uses the fixed pair in its [release manifest](../deploy/release.json).
+Use the checkout for the release you want. Older release tags use `ansible/install.yml`.
+To obtain the new tools alongside a pinned checkout, see the [update guide](maintenance.md#update).
 
 | Inventory variable | Default | Purpose |
 | --- | --- | --- |

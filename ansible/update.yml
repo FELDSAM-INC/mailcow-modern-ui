@@ -1,0 +1,5 @@
+---
+- name: Update an existing mailcow Modern UI installation
+  ansible.builtin.import_playbook: install.yml
+  vars:
+    modern_ui_update_only: true

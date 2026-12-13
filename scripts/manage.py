@@ -2,7 +2,7 @@
 """Prepare the shared Compose files and safely activate mailcow's nginx routes.
 
 Python standard library only. Never source mailcow.conf or print resolved Compose
-configuration: both can contain secrets. Container startup remains an explicit step.
+configuration: both can contain secrets.
 """
 
 import argparse
@@ -506,9 +506,35 @@ def detach(root):
     return True
 
 
+def update(root, api_image, ui_image):
+    preflight(root)
+    model = compose_model(root)
+    require_supported_schema(model)
+    current = [model["services"].get(name, {}).get("image") for name in SERVICES]
+    if not all(current):
+        raise InstallError("Both Modern UI services must already be configured. Use the install guide for a new host.")
+    images = [image_reference(ref) for ref in (api_image or current[0], ui_image or current[1])]
+    managed = owned(root)
+    # Pull both before editing configuration or replacing a running service. Direct pulls
+    # also work with the pull_policy: never used by existing custom installations.
+    for service, image in zip(SERVICES, images):
+        print("Pulling " + service + " (" + image + ")", file=sys.stderr, flush=True)
+        run(["docker", "pull", image], root)
+    if managed:
+        configure(root, *images)
+    else:
+        update_images(root, *images)
+    print("Starting the API and UI and waiting for readiness", file=sys.stderr, flush=True)
+    compose(root, "up", "-d", "--no-deps", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180", *SERVICES)
+    if managed:
+        routes(root)
+    # Refresh even on a retry after a failed activation or scheduler restart.
+    compose(root, "restart", "ofelia-mailcow")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["configure", "update-images", "activate", "deactivate", "detach"])
+    parser.add_argument("action", choices=["configure", "update", "update-images", "activate", "deactivate", "detach"])
     parser.add_argument("--mailcow-dir", type=Path, required=True)
     parser.add_argument(
         "--ui-path",
@@ -525,13 +551,16 @@ def main():
         type=image_reference,
         help="Override the UI image pinned in deploy/release.json",
     )
+    parser.add_argument("--release-images", action="store_true", help="Update to the pair in deploy/release.json")
     args = parser.parse_args()
+    if args.release_images and (args.action != "update" or args.api_image or args.ui_image):
+        parser.error("--release-images requires update and cannot be combined with image overrides")
     if args.ui_path is not None and args.action != "activate":
         parser.error("--ui-path is only supported with activate")
     root = args.mailcow_dir.resolve()
     try:
-        if args.action in ("configure", "update-images"):
-            if args.api_image is None or args.ui_image is None:
+        if args.action in ("configure", "update", "update-images"):
+            if args.release_images or (args.action != "update" and (args.api_image is None or args.ui_image is None)):
                 try:
                     release = json.loads((SOURCE / "deploy/release.json").read_text())
                     api_image = image_reference(release["images"]["api"]["image"])
@@ -542,6 +571,10 @@ def main():
                     ) from None
                 args.api_image = args.api_image or api_image
                 args.ui_image = args.ui_image or ui_image
+            if args.action == "update":
+                update(root, args.api_image, args.ui_image)
+                print("Modern UI update complete.")
+                return 0
             operation = update_images if args.action == "update-images" else configure
             changed = operation(root, args.api_image, args.ui_image)
         elif args.action == "detach":
@@ -549,7 +582,7 @@ def main():
         else:
             changed = routes(root, remove=args.action == "deactivate", ui_path=args.ui_path)
         print(json.dumps({"changed": changed, "action": args.action}))
-    except (InstallError, OSError) as error:
+    except (InstallError, OSError, argparse.ArgumentTypeError) as error:
         print(str(error), file=sys.stderr)
         return 1
     return 0
