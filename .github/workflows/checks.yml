@@ -42,7 +42,7 @@ jobs:
           git diff --exit-code --quiet -- docs/mailcow-modern-ui-showcase.html
 
   release:
-    name: Publish community preview
+    name: Publish verified release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [validate, security]
     runs-on: ubuntu-24.04
@@ -61,16 +61,21 @@ jobs:
           cp deploy/release.json docs/mailcow-modern-ui-showcase.html release-assets/
           cd release-assets
           sha256sum release.json mailcow-modern-ui-showcase.html > SHA256SUMS
-      - name: Publish the GitHub prerelease
+      - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           title="$(python3 -c 'import json; print(json.load(open("deploy/release.json"))["name"])')"
+          if [[ "$version" == *-preview.* ]]; then
+            channel=(--prerelease --latest=false)
+          else
+            channel=(--latest)
+          fi
           gh release create "$GITHUB_REF_NAME" release-assets/* \
             --verify-tag --title "mailcow Modern UI — $title" \
-            --notes-file "docs/releases/$version.md" --prerelease --latest=false
+            --notes-file "docs/releases/$version.md" "${channel[@]}"
 
   release-notes:
     name: Update published preview notes

@@ -61,6 +61,18 @@ class ReleaseImagesTests(unittest.TestCase):
             self.repository, reference, self.revision, fetch, version=self.version
         )
 
+    def test_accepts_a_stable_tag_pointing_to_the_fixed_image(self):
+        self.version = "1.0.0"
+        reference, fetch = self.registry()
+        release.verify_image(self.repository, reference, self.revision, fetch, version=self.version)
+
+    def test_manifest_channel_must_match_the_publication_flag(self):
+        for version, preview in [("1.0.0", False), ("0.1.0-preview.7", True)]:
+            self.assertEqual(release.release_version({"version": version, "prerelease": preview}), version)
+            for incorrect in (not preview, None, "false"):
+                with self.subTest(version=version, incorrect=incorrect), self.assertRaises(ValueError):
+                    release.release_version({"version": version, "prerelease": incorrect})
+
     def test_rejects_a_release_tag_pointing_to_another_image(self):
         reference, fetch = self.registry()
         _, other = self.registry(revision="b" * 40)
@@ -87,7 +99,7 @@ class ReleaseImagesTests(unittest.TestCase):
             )
 
     def test_rejects_an_invalid_version_before_contacting_the_registry(self):
-        with self.assertRaisesRegex(ValueError, "expected a community preview version"):
+        with self.assertRaisesRegex(ValueError, "expected a stable or preview version"):
             release.verify_image(
                 self.repository, "ghcr.io/feldsam-inc/mailcowui-ng@sha256:" + "c" * 64,
                 self.revision, version="latest",

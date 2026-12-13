@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a preview's fixed public images before publishing its GitHub release."""
+"""Verify a release's fixed public images before publishing its GitHub release."""
 
 import argparse
 import hashlib
@@ -10,7 +10,8 @@ import urllib.request
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[1]
-PREVIEW_VERSION = r"0\.\d+\.\d+-preview\.[1-9]\d*"
+NUMBER = r"(?:0|[1-9][0-9]*)"
+RELEASE_VERSION = re.compile(rf"{NUMBER}\.{NUMBER}\.{NUMBER}(?P<preview>-preview\.[1-9][0-9]*)?")
 MEDIA_TYPES = ", ".join([
     "application/vnd.oci.image.index.v1+json",
     "application/vnd.oci.image.manifest.v1+json",
@@ -44,8 +45,8 @@ def verify_image(repository, reference, revision, fetch=read, *, version=None):
         raise ValueError(f"{repository}: expected a fixed GHCR SHA-256 digest")
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError(f"{repository}: expected a full source revision")
-    if version is not None and not re.fullmatch(PREVIEW_VERSION, version):
-        raise ValueError(f"{repository}: expected a community preview version")
+    if version is not None and not RELEASE_VERSION.fullmatch(version):
+        raise ValueError(f"{repository}: expected a stable or preview version")
     token_url = f"https://ghcr.io/token?scope=repository:feldsam-inc/{repository}:pull"
     token = json.loads(fetch(token_url))["token"]
     headers = {"Authorization": "Bearer " + token, "Accept": MEDIA_TYPES}
@@ -81,17 +82,20 @@ def verify_image(repository, reference, revision, fetch=read, *, version=None):
         raise ValueError(f"{repository}: both Linux AMD64 and ARM64 images are required")
 
 
+def release_version(release):
+    version = release["version"]
+    match = RELEASE_VERSION.fullmatch(version)
+    if not match or release["prerelease"] is not bool(match["preview"]):
+        raise ValueError("The version and prerelease flag must identify the same release channel")
+    return version
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag")
     args = parser.parse_args()
     release = json.loads((SOURCE / "deploy/release.json").read_text())
-    version = release["version"]
-    if (
-        not re.fullmatch(PREVIEW_VERSION, version)
-        or release["prerelease"] is not True
-    ):
-        raise ValueError("Expected an explicitly marked community preview version")
+    version = release_version(release)
     if args.tag and args.tag != "v" + version:
         raise ValueError("The Git tag differs from the release manifest")
     if not (SOURCE / "docs/releases" / (version + ".md")).is_file():
