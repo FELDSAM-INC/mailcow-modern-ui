@@ -31,6 +31,11 @@ include:
 """
 OWNER = "mailcow-modern-ui\n"
 ROOT_FILES = ("site.modern-ui-root.custom", "modern-ui-root-proxy.custom")
+# The quarantine link routes of site.restv2.custom, installed only for a UI that serves them.
+LINK_ROUTES = re.compile(
+    r"^# BEGIN quarantine-notification-links\n.*?^# END quarantine-notification-links\n\n?",
+    re.M | re.S,
+)
 RESERVED_ROOTS = {
     "api",
     "ng",
@@ -448,10 +453,10 @@ def configure(root, api_image, ui_image):
     return changed
 
 
-def root_route_pattern(root):
-    """Only an image declaring support may opt in, and never claim internal endpoints."""
+def ui_manifest(root):
+    """The running UI's deployment manifest as text; None when it cannot be read."""
     try:
-        raw = compose(
+        return compose(
             root,
             "exec",
             "-T",
@@ -463,9 +468,15 @@ def root_route_pattern(root):
             "http://127.0.0.1:8080/ng/deployment.json",
         )
     except InstallError:
+        return None
+
+
+def root_route_pattern(raw):
+    """Only an image declaring support may opt in, and never claim internal endpoints."""
+    if raw is None:
         raise InstallError(
             "Cannot read the UI deployment manifest. Update and start the UI image before enabling /."
-        ) from None
+        )
     try:
         manifest = json.loads(raw)
         roots = manifest["routeRoots"]
@@ -490,9 +501,27 @@ def root_route_pattern(root):
     return "|".join(sorted(set(roots)))
 
 
-def nginx_template(root, name):
+def quarantine_links_supported(raw):
+    """Only a UI declaring the confirmation page takes over mailcow's notification links.
+
+    A stopped UI or an older image leaves /qhandler/ with mailcow's own qhandler.php.
+    """
+    try:
+        manifest = json.loads(raw)
+    except (ValueError, TypeError):
+        return False
+    return isinstance(manifest, dict) and manifest.get("quarantineNotificationLinks") is True
+
+
+def nginx_template(root, name, quarantine_links=True):
     """Use upstream's trusted client-address map when the installed mailcow provides it."""
     content = (SOURCE / "deploy/nginx" / name).read_text()
+    if name == "site.restv2.custom":
+        blocks = LINK_ROUTES.findall(content)
+        if len(blocks) != 1 or "location" not in blocks[0]:
+            raise InstallError("Invalid nginx template: deploy/nginx/site.restv2.custom")
+        if not quarantine_links:
+            content = LINK_ROUTES.sub("", content)
     template = root / "data/conf/nginx/templates/nginx.conf.j2"
     if template.is_file() and re.search(
         r"map\s+\$sogo_auth_internal\s+\$mailcow_client_ip\s*\{", template.read_text()
@@ -513,13 +542,21 @@ def routes(root, remove=False, ui_path=None):
         raise InstallError("UI path must be / or /ng/.")
     targets = {directory / name: None for name in ("site.restv2.custom", *ROOT_FILES)}
     if not remove:
+        manifest = ui_manifest(root)
+        links = quarantine_links_supported(manifest)
+        if not links:
+            print(
+                "The running UI does not declare the quarantine link page, or its manifest cannot "
+                "be read: notification links keep opening mailcow's classic page.",
+                file=sys.stderr,
+            )
         targets[directory / "site.restv2.custom"] = (
-            nginx_template(root, "site.restv2.custom").encode(),
+            nginx_template(root, "site.restv2.custom", links).encode(),
             0o644,
         )
         targets[mode] = ((selected + "\n").encode(), 0o600)
         if selected == "/":
-            pattern = root_route_pattern(root)
+            pattern = root_route_pattern(manifest)
             for name in ROOT_FILES:
                 content = (
                     nginx_template(root, name).replace("@ROOT_ROUTES@", pattern)

@@ -18,13 +18,20 @@ class HTTP(BaseHTTPRequestHandler):
             "method": self.command,
             "body": body.decode(),
             "host": self.headers.get("Host"),
+            "referer": self.headers.get("Referer"),
         }
         if self.path == "/ng/deployment.json":
             data = json.loads(Path("/fixtures/deployment.json").read_text())
+            # An image from before the quarantine link page (scripts/test-nginx.py toggles it).
+            if Path("/tmp/ui-without-quarantine-links").exists():
+                del data["quarantineNotificationLinks"]
         payload = json.dumps(data).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
+        if sys.argv[1] == "ui":
+            # As the UI image answers for its entry point.
+            self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(payload)

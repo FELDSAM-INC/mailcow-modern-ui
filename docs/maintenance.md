@@ -121,6 +121,10 @@ Replace the placeholders, then run the host updater with the configured image pa
 database migrations. If a release needs a database rollback, restore its matching backup.
 Before reverting to a UI image without root-routing support, switch back to `/ng/` using
 `activate --ui-path /ng/ --mailcow-dir "$MAILCOW_DIR"`.
+The updater also returns the quarantine notification links to mailcow's classic page when
+the reverted UI image has no confirmation page for them. After changing the UI image by
+any other means, run `activate --mailcow-dir "$MAILCOW_DIR"` so that the link routing
+matches the running image.
 
 ## Uninstall the addon
 

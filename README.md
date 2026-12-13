@@ -117,7 +117,10 @@ Run it with root privileges using a Python environment containing Ansible; Docke
 are simulated, while Compose validation is real. CI runs both integration scripts.
 
 It compares legacy routes and internal listeners before and after root activation,
-checks credential redaction during a UI outage, and switches back to `/ng/`.
+checks credential redaction during a UI outage, and switches back to `/ng/`. It also opens
+quarantine notification links in both URL modes: `GET` and `HEAD` reach only the UI, the
+classic form post still reaches `qhandler.php`, the secret stays out of the logs, and an
+older UI image leaves the links with mailcow.
 
 With a production build and Playwright installed in a neighbouring UI checkout, it can
 also verify the browser's router base, old bookmarks, sign-in and credential callbacks:

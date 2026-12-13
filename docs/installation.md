@@ -79,6 +79,14 @@ python3 /opt/mailcow-modern-ui/scripts/manage.py activate --mailcow-dir "$MAILCO
 This installs `data/conf/nginx/site.restv2.custom`, runs `nginx -t`, and reloads nginx.
 If validation or reload fails, it restores the previous routing files and URL selection.
 
+The release and delete links in mailcow's quarantine notification emails keep their
+addresses (`/qhandler/release/…`, `/qhandler/delete/…`) and work without signing in. When
+the running UI image declares its confirmation page, activation routes these links to it
+in both URL modes: opening a link only shows the message's details, and nothing is
+released or deleted before the recipient confirms. The link's secret is not written to
+nginx logs. With an older UI image, or while the UI is not running during activation,
+the links keep opening mailcow's classic page; run `activate` again after updating.
+
 ## 8. Register scheduled jobs
 
 ```bash
@@ -189,6 +197,8 @@ replace `@API_IMAGE@` and `@UI_IMAGE@` with published image references, and prov
 mailcow directory. Validate with `docker compose config --quiet`, then use steps 5–6.
 Copy the [nginx snippet](../deploy/nginx/site.restv2.custom) to
 `data/conf/nginx/site.restv2.custom`, test and reload nginx, and finish with steps 8–9.
+Remove the snippet's `quarantine-notification-links` block when the UI image is older
+than 1.0.0: it has no confirmation page, and mailcow's classic page must keep the links.
 Use your own configuration management for this layout; the helper's activation and
 uninstall commands require its ownership marker.
 

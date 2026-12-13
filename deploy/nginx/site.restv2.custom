@@ -80,6 +80,46 @@ location ^~ /ng/ {
     }
 }
 
+# BEGIN quarantine-notification-links
+# The release and delete links of mailcow's quarantine notification emails. Mail clients and link
+# scanners open them, so GET and HEAD only ever serve the web app's confirmation page: the app
+# takes the secret out of the address and asks the API by POST with the anti-forgery token. The
+# secret stays out of this proxy's logs and is never sent to the web app's container.
+#
+# mailcow-modern-ui's scripts/manage.py installs this block only while the running web app declares
+# "quarantineNotificationLinks" in /ng/deployment.json. Without the block, and for every other
+# /qhandler address, mailcow's own "location /qhandler" keeps serving qhandler.php. Remove the
+# block by hand when you install this file manually for an older web app image.
+location ~ "^/qhandler/(?:release|delete)/[a-f0-9]{64}/?$" {
+    access_log off;
+    error_log /dev/null;
+    # The classic page's confirmation form posts to its own address: keep it working.
+    if ($request_method = POST) {
+        rewrite "^/qhandler/(release|delete)/([a-f0-9]{64})/?$" /qhandler.php?action=$1&hash=$2? last;
+    }
+    if ($request_method !~ ^(?:GET|HEAD)$) { return 405; }
+    # While the web app is unavailable the link answers 502 and can be opened again later. It
+    # does not fall back to the classic page, whose handler would log the secret.
+    error_page 502 504 = @modern_ui_unavailable;
+    resolver 127.0.0.11 valid=30s;
+    resolver_timeout 5s;
+    proxy_connect_timeout 5s;
+    set $notification_ui http://ng-mailcow:8080;
+    proxy_set_header Host $host;
+    proxy_set_header Referer "";
+    proxy_hide_header Cache-Control;
+    # add_header in a location replaces the server's own headers, so those are repeated here.
+    add_header Cache-Control "no-store" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Strict-Transport-Security "max-age=15768000;" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Robots-Tag none always;
+    # A fixed address: neither the secret nor a query string reaches the web app's container.
+    proxy_pass $notification_ui/ng/index.html;
+}
+# END quarantine-notification-links
+
 # Keep callback query strings out of mailcow's generic upstream-error page logs.
 location @modern_ui_unavailable {
     access_log off;

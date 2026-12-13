@@ -447,7 +447,9 @@ services:
         route = self.root / "data/conf/nginx/site.restv2.custom"
         route.write_text("previous routes")
         with patch.object(
-            manage, "compose", side_effect=[manage.InstallError("test failure"), "", ""]
+            manage,
+            "compose",
+            side_effect=[self.root_manifest(), manage.InstallError("test failure"), "", ""],
         ):
             with self.assertRaisesRegex(manage.InstallError, "previous file was restored"):
                 manage.routes(self.root)
@@ -458,7 +460,7 @@ services:
         with patch.object(
             manage,
             "compose",
-            side_effect=["", manage.InstallError("reload failure"), "", ""],
+            side_effect=[self.root_manifest(), "", manage.InstallError("reload failure"), "", ""],
         ):
             with self.assertRaises(manage.InstallError):
                 manage.routes(self.root)
@@ -466,19 +468,95 @@ services:
 
     def test_nginx_activation_is_idempotent(self):
         self.configure()
-        with patch.object(manage, "compose", return_value="") as execute:
+        with patch.object(manage, "compose", return_value=self.root_manifest()) as execute:
             self.assertTrue(manage.routes(self.root))
+            # The manifest read, the configuration test and the reload.
+            self.assertEqual(execute.call_count, 3)
             self.assertFalse(manage.routes(self.root))
-            self.assertEqual(execute.call_count, 2)
+            # Unchanged routes only read the manifest again: nginx is left alone.
+            self.assertEqual(execute.call_count, 4)
 
-    def root_manifest(self):
-        return json.dumps(
-            {
-                "rootRoutingVersion": 1,
-                "supportedUiPaths": ["/ng/", "/"],
-                "routeRoots": ["domains", "sign-in", "sso", "reset-password"],
-            }
-        )
+    def root_manifest(self, **overrides):
+        manifest = {
+            "rootRoutingVersion": 1,
+            "quarantineNotificationLinks": True,
+            "supportedUiPaths": ["/ng/", "/"],
+            "routeRoots": ["domains", "sign-in", "sso", "reset-password"],
+        }
+        manifest.update(overrides)
+        return json.dumps({key: value for key, value in manifest.items() if value is not None})
+
+    def test_quarantine_links_are_routed_only_for_a_ui_that_declares_the_page(self):
+        self.configure()
+        route = self.root / "data/conf/nginx/site.restv2.custom"
+        location = 'location ~ "^/qhandler/(?:release|delete)/[a-f0-9]{64}/?$"'
+        undeclared = [
+            self.root_manifest(quarantineNotificationLinks=None),
+            self.root_manifest(quarantineNotificationLinks=False),
+            self.root_manifest(quarantineNotificationLinks="true"),
+            self.root_manifest(quarantineNotificationLinks=1),
+            "<html>old app</html>",
+            "[]",
+            "",
+        ]
+        for manifest in undeclared:
+            with self.subTest(manifest=manifest), patch.object(manage, "compose", return_value=manifest):
+                manage.routes(self.root)
+                self.assertNotIn("qhandler", route.read_text())
+                # The API, the app and its outage answer stay routed.
+                for kept in ["location ^~ /api/v2/", "location ^~ /ng/", "location @modern_ui_unavailable"]:
+                    self.assertIn(kept, route.read_text())
+        # A stopped UI: the manifest read fails, nginx commands succeed.
+        with patch.object(manage, "compose", side_effect=[manage.InstallError("not running")]):
+            self.assertFalse(manage.routes(self.root))
+        self.assertNotIn("qhandler", route.read_text())
+        with patch.object(manage, "compose", return_value=self.root_manifest()):
+            self.assertTrue(manage.routes(self.root))
+            self.assertIn(location, route.read_text())
+            self.assertFalse(manage.routes(self.root))
+        # Reverting to an older image hands the links back to mailcow on the next activation.
+        with patch.object(manage, "compose", return_value=self.root_manifest(quarantineNotificationLinks=None)):
+            self.assertTrue(manage.routes(self.root))
+        self.assertNotIn("qhandler", route.read_text())
+
+    def test_quarantine_links_follow_the_declaration_in_root_mode(self):
+        self.configure()
+        route = self.root / "data/conf/nginx/site.restv2.custom"
+        with patch.object(manage, "compose", return_value=self.root_manifest(quarantineNotificationLinks=None)):
+            self.assertTrue(manage.routes(self.root, ui_path="/"))
+        self.assertNotIn("qhandler", route.read_text())
+        self.assertTrue((self.root / "data/conf/nginx/site.modern-ui-root.custom").exists())
+        with patch.object(manage, "compose", return_value=self.root_manifest()):
+            self.assertTrue(manage.routes(self.root))
+        self.assertIn("location ~ \"^/qhandler/", route.read_text())
+        # The UI never claims the classic handler's namespace as one of its own roots.
+        self.assertNotIn("qhandler", (self.root / "data/conf/nginx/site.modern-ui-root.custom").read_text())
+        with patch.object(manage, "compose", return_value=self.root_manifest(routeRoots=["qhandler"])):
+            with self.assertRaises(manage.InstallError):
+                manage.routes(self.root)
+
+    def test_quarantine_link_routes_never_forward_or_log_the_secret(self):
+        full = manage.nginx_template(self.root, "site.restv2.custom")
+        block = manage.LINK_ROUTES.search(full).group(0)
+        self.assertEqual(manage.nginx_template(self.root, "site.restv2.custom", False), full.replace(block, ""))
+        self.assertEqual(full.count("# BEGIN quarantine-notification-links"), 1)
+        self.assertEqual(full.count("qhandler"), block.count("qhandler"))
+        for required in [
+            "access_log off;",
+            "error_log /dev/null;",
+            'proxy_set_header Referer "";',
+            # A fixed upstream address: the request's own path and query are not passed on.
+            "proxy_pass $notification_ui/ng/index.html;",
+            "if ($request_method !~ ^(?:GET|HEAD)$) { return 405; }",
+            'add_header Cache-Control "no-store" always;',
+            'add_header Referrer-Policy "no-referrer" always;',
+            'add_header X-Frame-Options "DENY" always;',
+        ]:
+            self.assertIn(required, block)
+        for forbidden in ["$request_uri", "$uri", "$args", "$1", "$is_args", "fastcgi_pass"]:
+            # Only the classic form post rewrites to qhandler.php with the captured parts.
+            lines = [line for line in block.splitlines() if forbidden in line and not line.lstrip().startswith("#")]
+            self.assertTrue(all("rewrite" in line for line in lines), (forbidden, lines))
 
     def test_root_activation_preserves_the_selection_on_updates_and_can_switch_back(self):
         self.configure()

@@ -1,5 +1,6 @@
 {
   "rootRoutingVersion": 1,
+  "quarantineNotificationLinks": true,
   "supportedUiPaths": [
     "/ng/",
     "/"

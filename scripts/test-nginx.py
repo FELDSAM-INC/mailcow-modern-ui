@@ -30,7 +30,8 @@ def run(args, cwd=None, **kwargs):
     ).stdout
 
 
-def request(origin, path, method="GET", host="mail.example.org", data=None, headers=None):
+def exchange(origin, path, method="GET", host="mail.example.org", data=None, headers=None):
+    """The status, the response headers and the body (decoded JSON when it is JSON)."""
     req = urllib.request.Request(
         origin + path,
         data=data,
@@ -52,7 +53,82 @@ def request(origin, path, method="GET", host="mail.example.org", data=None, head
         body = json.loads(body)
     except ValueError:
         pass
-    return result.status, result.headers.get("Location"), body
+    return result.status, result.headers, body
+
+
+def request(origin, path, method="GET", host="mail.example.org", data=None, headers=None):
+    status, response_headers, body = exchange(origin, path, method, host, data, headers)
+    return status, response_headers.get("Location"), body
+
+
+LINK_HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=15768000;",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "X-Robots-Tag": "none",
+}
+
+
+def classic_link(origin, action, secret, method="GET", data=None, suffix=""):
+    """mailcow's own handler got the link, as upstream's `location /qhandler` rewrites it."""
+    status, _, payload = request(origin, "/qhandler/" + action + "/" + secret + suffix, method, data=data)
+    assert status == 200 and payload["handler"] == "php", (action, method, payload)
+    assert payload["script"] == "/web/qhandler.php" and payload["method"] == method, payload
+    assert payload["query"] == "action=" + action + "&hash=" + secret, payload
+    return payload
+
+
+def check_quarantine_links(origin, secret, posted, stub=True):
+    """Opening a notification link serves only the UI; the classic form post still works."""
+    for action in ("release", "delete"):
+        for suffix in ("", "/", "?lang=de", "/?lang=de"):
+            path = "/qhandler/" + action + "/" + secret + suffix
+            for method in ("GET", "HEAD"):
+                status, headers, payload = exchange(
+                    origin,
+                    path,
+                    method,
+                    headers={"Referer": "http://mail.example.org" + path, "Cookie": "probe=1"},
+                )
+                assert status == 200, (method, path, status, payload)
+                for name, value in LINK_HEADERS.items():
+                    assert headers.get_all(name) == [value], (method, path, name, headers.get_all(name))
+                if method == "GET" and not stub:
+                    assert 'id="app"' in payload, (path, payload[:200])
+                elif method == "GET":
+                    # The fixed entry point: no secret, no query and no referrer go upstream.
+                    assert payload == {
+                        "handler": "ui",
+                        "uri": "/ng/index.html",
+                        "method": "GET",
+                        "body": "",
+                        "host": "mail.example.org",
+                        "referer": None,
+                    }, (path, payload)
+        # The classic page's form posts to its own address (qhandler.twig).
+        for suffix in ("", "/"):
+            body = ("quick_" + action + "=" + posted).encode()
+            payload = classic_link(origin, action, posted, "POST", body, suffix)
+            assert payload["body"] == body.decode(), payload
+        for method in ("PUT", "PATCH", "DELETE", "OPTIONS", "PROPFIND"):
+            status, headers, payload = exchange(origin, "/qhandler/" + action + "/" + secret, method, data=b"x=1")
+            assert status == 405, (method, status, payload)
+            assert headers.get_all("Cache-Control") == ["no-store"], (method, headers.items())
+    # Anything that is not exactly a link keeps mailcow's own routing.
+    for path in [
+        "/qhandler/release/test",
+        "/qhandler/release/" + posted[:63],
+        "/qhandler/release/" + posted + "0",
+        "/qhandler/release/" + posted.upper(),
+        "/qhandler/learn/" + posted,
+        "/qhandler/release/" + posted + "/extra",
+        "/qhandler.php?action=release&hash=" + posted,
+    ]:
+        status, _, payload = request(origin, path)
+        assert status == 200 and payload["handler"] == "php", (path, status, payload)
+        assert payload["script"] == "/web/qhandler.php", (path, payload)
 
 
 def main():
@@ -225,8 +301,25 @@ def main():
                 except OSError:
                     pass
                 time.sleep(0.1)
-            manage.routes(root)
+            # Synthetic link secrets: `opened` is only ever opened (GET, HEAD) and must stay out of
+            # every log; `posted` reaches mailcow's own handler, which logs it as it always did.
+            opened, posted, classic = "a1" * 32, "c3" * 32, "d4" * 32
+            if not args.ui_dist:
+                # A UI image from before the confirmation page: mailcow keeps its own links.
+                manage.compose(root, "exec", "-T", "ng-mailcow", "touch", "/tmp/ui-without-quarantine-links")
+                manage.routes(root)
+                time.sleep(0.3)
+                assert "qhandler" not in (root / "data/conf/nginx/site.restv2.custom").read_text()
+                for action in ("release", "delete"):
+                    classic_link(origin, action, classic)
+                    classic_link(origin, action, classic, "POST", b"quick_" + action.encode() + b"=" + classic.encode())
+                manage.compose(root, "exec", "-T", "ng-mailcow", "rm", "/tmp/ui-without-quarantine-links")
+            # Updating to an image that declares the page activates it on the next run.
+            assert manage.routes(root)
             time.sleep(0.3)
+            assert "qhandler" in (root / "data/conf/nginx/site.restv2.custom").read_text(), (
+                "The UI does not declare quarantineNotificationLinks in deployment.json"
+            )
             if args.upstream == "2026-11":
                 active_config = manage.compose(root, "exec", "-T", "nginx-mailcow", "nginx", "-T")
                 assert "client_max_body_size 64m;" in active_config
@@ -277,9 +370,19 @@ def main():
                 ("/SOGo/dav/", "PROPFIND", "mail.example.org", b"<propfind/>"),
                 ("/Microsoft-Server-ActiveSync", "OPTIONS", "mail.example.org", None),
             ]
+            cases += [
+                ("/qhandler/release/" + posted, "POST", "mail.example.org", b"quick_release=" + posted.encode()),
+                ("/qhandler/delete/" + posted + "/", "POST", "mail.example.org", b"quick_delete=" + posted.encode()),
+            ]
             baseline = [
                 request(origin, path, method, host, data) for path, method, host, data in cases
             ]
+            check_quarantine_links(origin, opened, posted, stub=not args.ui_dist)
+            if not args.ui_dist:
+                # A reload after the app took the secret out of the address reaches the app again.
+                status, _, payload = request(origin, "/ng/quarantine/notification")
+                assert status == 200 and payload["handler"] == "ui", payload
+                assert payload["uri"] == "/ng/quarantine/notification", payload
             internal_origins = [
                 "http://" + manage.compose(root, "port", "nginx-mailcow", str(port)).strip()
                 for port in [8081, 9081, 9082]
@@ -313,9 +416,15 @@ def main():
                     "/mailboxes/alice%40example.org",
                     "/sso/return?code=test",
                     "/sync-sources/oauth/return?code=test",
+                    # Where the app puts the address after taking a quarantine link's secret.
+                    "/quarantine/notification",
+                    "/ng/quarantine/notification",
                 ]:
                     status, _, payload = request(origin, path)
                     assert status == 200 and payload["handler"] == "ui", (path, payload)
+                    assert payload["uri"] == path, (path, payload)
+            # The links work the same at the root URL.
+            check_quarantine_links(origin, opened, posted, stub=not args.ui_dist)
             if args.browser_script:
                 result = run(
                     ["node", str(args.browser_script.resolve())],
@@ -332,16 +441,29 @@ def main():
                 "/ng/reset-password?token=" + credential,
             ]:
                 assert request(origin, path)[0] == 502
+            # An opened link waits for the UI instead of falling back to the logging classic page.
+            for path in ["/qhandler/release/" + opened, "/qhandler/delete/" + opened + "/"]:
+                for method in ("GET", "HEAD"):
+                    status, _, body = exchange(origin, path, method)
+                    assert status == 502, (method, path, status)
+                    assert method == "HEAD" or "temporarily unavailable" in body, body
+            classic_link(origin, "release", posted, "POST", b"quick_release=" + posted.encode())
             logs = manage.compose(root, "logs", "nginx-mailcow")
             assert credential not in logs, (
                 "An unavailable UI leaked a credential into outer nginx logs"
             )
+            # The classic handler's requests prove that these logs record requests at all.
+            assert posted in logs
+            assert opened not in logs.lower(), "An opened quarantine link leaked its secret into nginx logs"
             assert request(origin, "/api/v1/get/status/containers")[2]["handler"] == "php"
             manage.routes(root, ui_path="/ng/")
             time.sleep(0.4)
             assert request(origin, "/")[2]["handler"] == "php"
+            # Activated while the UI is stopped, its page is unknown: mailcow keeps its own links.
+            assert "qhandler" not in (root / "data/conf/nginx/site.restv2.custom").read_text()
+            classic_link(origin, "release", classic)
             print(
-                f"Passed ({args.upstream}): {len(cases)} legacy requests, four internal listeners, root activation, outage log redaction and rollback."
+                f"Passed ({args.upstream}): {len(cases)} legacy requests, four internal listeners, quarantine links in both modes, root activation, outage log redaction and rollback."
             )
         except Exception as error:
             if isinstance(error, subprocess.CalledProcessError):
