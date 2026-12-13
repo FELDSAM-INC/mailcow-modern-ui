@@ -11,9 +11,9 @@ the required role and the potential impact. Test only installations you own or a
 
 ## Supported versions
 
-This is a community preview. Security fixes are delivered on `main` and in subsequent preview releases;
-older previews do not have a separate maintenance branch. A pinned installation does not update itself.
-Review release notes and update both components to a compatible pair.
+Security fixes ship on `main` and in new releases. Use the latest release for both
+application images. For pinned installations, consult the release notes and update
+the API and UI together.
 
 ## Review policy
 
@@ -23,4 +23,4 @@ and installer/CI privilege boundaries. Every confirmed issue needs a regression 
 Do not treat an incomplete, failed or skipped scan as evidence of safety.
 
 See [automated checks](docs/security-checks.md) and the
-[independent review brief](https://github.com/FELDSAM-INC/mailcow-modern-ui/blob/main/docs/security-review.md).
+[release security review guide](https://github.com/FELDSAM-INC/mailcow-modern-ui/blob/main/docs/security-review.md).

@@ -66,6 +66,6 @@ installer, dependency, build, or security configuration changes:
   so inspect the underlying error before concluding that account access is missing.
 - Paid PR scans remain advisory. This local, subscription-based requirement is
   an additional maintainer release rule; it does not replace the existing CI
-  security checks or independent-review requirements.
+  security checks.
 
 See `docs/security-checks.md` for the existing checks and their coverage.

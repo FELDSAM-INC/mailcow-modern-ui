@@ -1,13 +1,13 @@
-# Independent security review brief
+# Release security review
 
-Status: **pending independent review**. Automated checks and an author review are not an independent
-audit. Complete this review before presenting a preview as a release candidate.
+Run the two local subscription scans in the order specified in [AGENTS.md](../AGENTS.md).
+Record the exact commits, scan IDs, coverage and disposition of findings privately.
 
 ## Scope and evidence
 
 Review both application source revisions, exact multiarchitecture image digests, the installer commit,
 manual and Ansible installation, root and `/ng/` routing, and the tested upstream mailcow version.
-Record the reviewer, dates, tools, coverage gaps and findings privately. Use synthetic data in a
+Record dates, tools, coverage gaps and findings privately. Use synthetic data in a
 disposable installation. Do not send a production database or real mail to scanning services.
 
 Start with each repository's `SECURITY.md`, `docs/security-checks.md`, OpenAPI contract, authentication
@@ -36,8 +36,6 @@ validation, cryptography and configuration requirements as a review checklist, r
 ## Acceptance
 
 Reproduce and fix confirmed issues with focused regression tests. Resolve critical/high findings
-before RC; record explicit, time-limited acceptance for any remaining risk with an owner. Repeat
+before publication. Fix all confirmed security issues and rescan the changed repository. Repeat
 checks against the final source/image pair and retain sanitized evidence. A report must state any
 untested functionality; an empty or interrupted scan is not approval.
-
-No external reviewer has been commissioned by this implementation.

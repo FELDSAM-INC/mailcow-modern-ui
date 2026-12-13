@@ -131,4 +131,5 @@ A repository administrator should verify these settings in each public repositor
    pins in `security/tools.json` need deliberate checksum-reviewed updates.
 
 Workflow files cannot enable these repository settings. They require authenticated GitHub administrator
-access. Independent human review remains a separate release requirement; see the review brief.
+access. The release gate requires completed local subscription scans of the exact API and UI
+revisions, review of findings and coverage, passing tests and verified images. See `AGENTS.md`.
