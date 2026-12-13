@@ -74,24 +74,40 @@ Ansible options. Keep persistent changes to image pins in the inventory.
 
 ## Rspamd UI password
 
-To change the Rspamd web interface password from Modern UI, the API verifies
-the Docker API certificate before sending the password. Stock mailcow generates
-a self-signed certificate for `dockerapi` when that container starts.
+On stock mailcow, `dockerapi-mailcow` generates a new TLS certificate on every
+start, including a plain `docker compose restart`. The managed installer on
+`main` reads its public certificate through the local Docker daemon and mounts
+the trust directory read-only in the API. It uses this pin for the default
+`https://dockerapi:443` endpoint. Custom endpoints and explicit CA settings keep
+their existing trust configuration.
 
-From the mailcow directory, copy its **public certificate** through the local
-Docker daemon into the existing read-only templates mount of the REST API.
+If changing the Rspamd password returns HTTP 502 after a restart, refresh the
+stock pin from the mailcow directory using the new tools:
+
+```bash
+/opt/mailcow-modern-ui-tools/update.sh --refresh-dockerapi-ca --mailcow-dir "$MAILCOW_DIR"
+```
+
+Retry the password change. This command works with the new managed path and
+with the documented Preview 7 path below. The API reads the refreshed file
+through its directory mount. The command only reads the public certificate
+and does not change the Rspamd password.
+
+**Existing Preview 7 installations.** If the API has no CA setting yet, run the
+new managed installer or update playbook once. For a custom deployment, copy
+the public certificate from the local container:
 
 ```bash
 docker compose cp dockerapi-mailcow:/app/dockerapi_cert.pem ./data/assets/templates/dockerapi-cert.pem
 chmod 0644 ./data/assets/templates/dockerapi-cert.pem
 ```
 
-Set `RESTV2_DOCKERAPI_CA_FILE=/mailcow/tpls/dockerapi-cert.pem` in `mailcow.conf`
-and use the default endpoint `https://dockerapi:443`. Run the usual add-on update
-to apply this setting. For a custom Compose installation, pass the same variable
-to the `restv2-mailcow` service. Repeat the copy and chmod when dockerapi restarts
-and rotates the certificate. For a custom endpoint, use its CA bundle or a
-certificate trusted by the API image's system trust store.
+Pass `RESTV2_DOCKERAPI_CA_FILE=/mailcow/tpls/dockerapi-cert.pem` to the
+`restv2-mailcow` service and use `https://dockerapi:443`. Apply environment changes
+with `docker compose up -d --no-deps restv2-mailcow`. Use the CA supplied by the
+operator for a custom endpoint. If the certificate already matches, check that
+`docker compose ps dockerapi-mailcow rspamd-mailcow` lists both services as
+running and the API's `COMPOSE_PROJECT_NAME` matches the Rspamd container's Compose project label.
 
 ## Roll back images
 

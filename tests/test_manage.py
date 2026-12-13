@@ -311,6 +311,42 @@ services:
             manage.update(self.root, None, None)
         self.assertFalse((self.root / "modern-ui").exists())
 
+    def test_stock_dockerapi_ca_is_pinned_and_rotated_through_the_local_daemon(self):
+        base = self.root / "docker-compose.yml"
+        base.write_text(base.read_text().replace("services:\n", "services:\n  dockerapi-mailcow:\n    image: example.invalid/dockerapi:test\n"))
+        cert_command = ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                        "-subj", "/CN=dockerapi", "-keyout", os.devnull]
+        first, rotated = [manage.run(cert_command, self.root) for _ in range(2)]
+        cert = first
+        real_compose = manage.compose
+
+        def docker(root, *args, **kwargs):
+            if args[:2] == ("exec", "-T"):
+                self.assertEqual(args, ("exec", "-T", "dockerapi-mailcow", "cat", "/app/dockerapi_cert.pem"))
+                return cert
+            return real_compose(root, *args, **kwargs)
+
+        path = self.root / "modern-ui/dockerapi-trust/dockerapi.pem"
+        with patch.object(manage, "compose", side_effect=docker):
+            self.configure()
+            service = manage.compose_model(self.root)["services"]["restv2-mailcow"]
+            self.assertEqual(service["environment"]["RESTV2_DOCKERAPI_CA_FILE"], manage.STOCK_CA)
+            self.assertEqual(path.read_text(), first)
+            cert = rotated
+            self.assertTrue(manage.refresh_dockerapi_ca(self.root))
+            self.assertEqual(path.read_text(), rotated)
+            self.assertFalse(manage.refresh_dockerapi_ca(self.root))
+            cert = "invalid certificate"
+            with self.assertRaises(manage.InstallError):
+                manage.refresh_dockerapi_ca(self.root)
+            self.assertEqual(path.read_text(), rotated)
+        with patch.dict(os.environ, {"RESTV2_DOCKERAPI_URL": "https://operator.example"}):
+            self.configure()
+            service = manage.compose_model(self.root)["services"]["restv2-mailcow"]
+            self.assertFalse(service["environment"]["RESTV2_DOCKERAPI_CA_FILE"])
+            with self.assertRaisesRegex(manage.InstallError, "operator-managed"):
+                manage.refresh_dockerapi_ca(self.root)
+
     def test_host_update_preserves_configured_pair_when_the_second_pull_fails(self):
         original = self.legacy_installation()
         run = manage.run

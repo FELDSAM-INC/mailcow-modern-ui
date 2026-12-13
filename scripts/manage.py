@@ -12,6 +12,7 @@ import json
 import os
 import re
 import secrets
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,8 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[1]
 SERVICES = ("restv2-mailcow", "ng-mailcow")
+STOCK_CA = "/run/mailcow-dockerapi-trust/dockerapi.pem"
+DOCUMENTED_CA = "/mailcow/tpls/dockerapi-cert.pem"
 BLOCK = """# BEGIN mailcow-modern-ui
 include:
   - path: ./modern-ui/compose.yml
@@ -64,11 +67,11 @@ class InstallError(Exception):
     pass
 
 
-def run(args, cwd):
+def run(args, cwd, input_text=None):
     # Python 3.6 is still the system interpreter on some existing mailcow hosts.
     result = subprocess.run(
         args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        universal_newlines=True, check=False,
+        universal_newlines=True, check=False, input=input_text,
     )
     if result.returncode:
         # Docker errors can echo interpolated passwords. Keep them out of CI logs.
@@ -276,6 +279,74 @@ def require_supported_schema(model):
         raise InstallError("Update mailcow to " + release["release"] + " or a supported patch release before installing this addon.")
 
 
+def copy_dockerapi_ca(root, path):
+    # Read the public certificate through the local Docker daemon, never from the
+    # unauthenticated HTTPS peer. Reject bundles, private keys and malformed PEMs.
+    pem = compose(root, "exec", "-T", "dockerapi-mailcow", "cat", "/app/dockerapi_cert.pem").strip()
+    if not re.fullmatch(r"-----BEGIN CERTIFICATE-----\s+[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----", pem):
+        raise InstallError("dockerapi did not provide a single public certificate.")
+    try:
+        ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=pem)
+    except (ValueError, ssl.SSLError):
+        raise InstallError("dockerapi provided an invalid public certificate.") from None
+    return write(path, pem + "\n", 0o644)
+
+
+def managed_dockerapi_ca(root, base, directory):
+    trust = directory / "dockerapi-trust"
+    if trust.is_symlink():
+        raise InstallError("The dockerapi trust directory must not be a symlink.")
+    trust.mkdir(mode=0o755, exist_ok=True)
+    trust.chmod(0o755)
+    if "dockerapi-mailcow" not in base["services"]:
+        return ""
+    # Ask Compose to resolve exactly these two variables with the same env-file and shell
+    # precedence as the addon. A custom endpoint keeps its own CA or the system trust store.
+    probe = {"services": {"settings": {"image": "scratch", "environment": {
+        "endpoint": "${RESTV2_DOCKERAPI_URL:-https://dockerapi:443}",
+        "ca": "${RESTV2_DOCKERAPI_CA_FILE:-}",
+    }}}}
+    settings = json.loads(run(["docker", "compose", "--env-file", "mailcow.conf", "-f", "-",
+                               "config", "--format", "json"], root, json.dumps(probe)))["services"]["settings"]["environment"]
+    if settings["endpoint"].rstrip("/").lower() not in ("https://dockerapi", "https://dockerapi:443"):
+        return ""
+    if settings.get("ca") not in (None, "", STOCK_CA):
+        # Operator-provided CA files and chains belong to the operator.
+        return ""
+    path = trust / "dockerapi.pem"
+    try:
+        copy_dockerapi_ca(root, path)
+    except InstallError as error:
+        print("Could not refresh the dockerapi public certificate: " + str(error), file=sys.stderr)
+        if snapshot(path) is None:
+            return ""
+    return STOCK_CA
+
+
+def refresh_dockerapi_ca(root):
+    preflight(root)
+    service = compose_model(root)["services"].get(SERVICES[0], {})
+    env = service.get("environment") or {}
+    endpoint = (env.get("RESTV2_DOCKERAPI_URL") or "https://dockerapi:443").rstrip("/").lower()
+    if endpoint not in ("https://dockerapi", "https://dockerapi:443"):
+        raise InstallError("The configured Docker API endpoint uses operator-managed trust.")
+    ca = env.get("RESTV2_DOCKERAPI_CA_FILE")
+    if ca == STOCK_CA and owned(root):
+        directory = root / "modern-ui/dockerapi-trust"
+    elif ca == DOCUMENTED_CA:
+        directory = root / "data/assets/templates"
+    else:
+        raise InstallError("No installer-managed dockerapi certificate path is configured. See docs/maintenance.md.")
+    # Only replace the expected file when this exact directory is mounted read-only.
+    if directory.resolve() != directory or not any(
+        v.get("type") == "bind" and v.get("source") == str(directory)
+        and v.get("target") == str(Path(ca).parent) and v.get("read_only") is True
+        for v in service.get("volumes", [])
+    ):
+        raise InstallError("The expected read-only dockerapi certificate directory is not mounted.")
+    return copy_dockerapi_ca(root, directory / Path(ca).name)
+
+
 def update_images(root, api_image, ui_image):
     """Explicit legacy update: preserve keys, branding, mounts, routing and other services."""
     preflight(root)
@@ -346,10 +417,12 @@ def configure(root, api_image, ui_image):
             "Existing site.restv2.custom or root-mode files found. Migrate the existing installation first."
         )
     # The addon override may itself need repair (e.g. a missing key file).
-    require_supported_schema(compose_model(root, include_override=False))
+    base = compose_model(root, include_override=False)
+    require_supported_schema(base)
     directory = private_directory(root)
     key = key_value(root, directory)
-    template = (SOURCE / "deploy/compose.yml").read_text()
+    default_ca = managed_dockerapi_ca(root, base, directory)
+    template = (SOURCE / "deploy/compose.yml").read_text().replace("@STOCK_CA@", default_ca)
     template = template.replace("@API_IMAGE@", image_reference(api_image)).replace(
         "@UI_IMAGE@", image_reference(ui_image)
     )
@@ -534,7 +607,7 @@ def update(root, api_image, ui_image):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["configure", "update", "update-images", "activate", "deactivate", "detach"])
+    parser.add_argument("action", choices=["configure", "update", "update-images", "refresh-dockerapi-ca", "activate", "deactivate", "detach"])
     parser.add_argument("--mailcow-dir", type=Path, required=True)
     parser.add_argument(
         "--ui-path",
@@ -577,6 +650,8 @@ def main():
                 return 0
             operation = update_images if args.action == "update-images" else configure
             changed = operation(root, args.api_image, args.ui_image)
+        elif args.action == "refresh-dockerapi-ca":
+            changed = refresh_dockerapi_ca(root)
         elif args.action == "detach":
             changed = detach(root)
         else:
