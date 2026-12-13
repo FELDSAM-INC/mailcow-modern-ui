@@ -64,8 +64,8 @@ installer, dependency, build, or security configuration changes:
 - Preserve redacted diagnostics privately; `CODEX_SECURITY_LOG_LEVEL=debug`
   enables them. A generic model-access error can wrap a local permission failure,
   so inspect the underlying error before concluding that account access is missing.
-- Paid PR scans remain advisory. This local, subscription-based requirement is
-  an additional maintainer release rule; it does not replace the existing CI
-  security checks.
+- CI runs no Codex Security scan and uses no paid model API. This local,
+  subscription-based requirement is the maintainer's release rule; it does not
+  replace the existing CI security checks.
 
 See `docs/security-checks.md` for the existing checks and their coverage.

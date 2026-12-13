@@ -11,7 +11,7 @@ of **both API and UI** before releasing changed code, including previews. Follow
 review findings and coverage, fix confirmed issues, and retain evidence privately.
 Codex loads the root rule automatically; Claude Code imports it through
 `CLAUDE.md`. Failed, incomplete, dry-run, or stale scans do not satisfy this rule.
-This requirement is separate from the advisory paid PR scan described below.
+CI runs no Codex Security scan; this local scan is the only one.
 
 ## Routine checks
 
@@ -118,9 +118,9 @@ Lighthouse tooling has unresolved upstream advisories and must not process untru
 
 ## Codex costs and GitHub administration
 
-Paid Codex Security remains advisory and limited to trusted PR changes. These additional checks use
-local tools and have no model API charge; CI compute/storage still consume resources. Full Codex scans
-continue through local ChatGPT sign-in. No paid repository-wide scan or automatic paid retry is added.
+CI runs no Codex Security scan and makes no model API call: the paid pull-request scan was removed.
+The checks above use local tools and have no model API charge; CI compute/storage still consume
+resources. Full Codex scans run only locally through ChatGPT sign-in, before a release.
 
 A repository administrator should verify these settings in each public repository:
 
