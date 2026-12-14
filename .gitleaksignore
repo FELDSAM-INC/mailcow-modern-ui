@@ -6,3 +6,5 @@
 e0799ada7aac52e36562f54ebf620a33f6bf79a5:deploy/sources.json:generic-api-key:2
 # Preview 7 draft — public REST API Git revision in the install source manifest.
 39ae008769e73f1b674d23fcf5d9375ca6b24dfa:deploy/sources.json:generic-api-key:2
+# Version 1.0.0 — public REST API Git revision in the install source manifest.
+489f6892b0dc15d261edf31aa677dbd070250f98:deploy/sources.json:generic-api-key:2
