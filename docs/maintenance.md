@@ -32,27 +32,48 @@ docker image inspect --format '{{json .RepoDigests}}' "$(docker inspect --format
 
 ## Update
 
-The updater is available on the installer's `main` branch after Preview 7. If your
-manual checkout or Ansible controller is still on the Preview 7 tag, get the new
-tools in a separate directory once:
+An update has two steps: move the installer tools to the release you want, then let
+them switch both images. The [releases page](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases)
+lists the versions. Check the release notes and schema requirements first.
+
+Set the release tag. The updater exists since `v1.0.0`:
 
 ```bash
-git clone --branch main --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui-tools
+MODERN_UI_RELEASE=v1.0.0
 ```
 
-On the mailcow host, refresh both images already selected in Compose:
+Move the checkout you installed from to that tag. A checkout that is still on a
+preview tag moves the same way:
 
 ```bash
-/opt/mailcow-modern-ui-tools/update.sh --mailcow-dir "$MAILCOW_DIR"
+git -C /opt/mailcow-modern-ui fetch --depth 1 origin tag "$MODERN_UI_RELEASE"
 ```
 
-A moving tag such as `:latest` picks up a new image. A digest stays pinned.
-To move to the release pair in the selected installer's `deploy/release.json`,
-run the updater from that checkout with `--release-images`. Check the release
-and schema requirements first.
+```bash
+git -C /opt/mailcow-modern-ui checkout "$MODERN_UI_RELEASE"
+```
+
+If that directory is not a Git checkout, clone the release into a new directory
+instead and use its path in the commands below:
 
 ```bash
-/opt/mailcow-modern-ui-tools/update.sh --mailcow-dir "$MAILCOW_DIR" --release-images
+git clone --branch "$MODERN_UI_RELEASE" --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui-tools
+```
+
+On the mailcow host, switch to the image pair of that release. The pair comes from
+the checkout's `deploy/release.json`:
+
+```bash
+/opt/mailcow-modern-ui/update.sh --mailcow-dir "$MAILCOW_DIR" --release-images
+```
+
+Without `--release-images` the updater refreshes the images already selected in
+Compose. A moving tag such as `:latest` picks up a new image. A digest, which is the
+installer's default, stays pinned, so this form does not move such an installation
+to a new release.
+
+```bash
+/opt/mailcow-modern-ui/update.sh --mailcow-dir "$MAILCOW_DIR"
 ```
 
 For custom images, pass `--api-image REF` and/or `--ui-image REF`. The host command
@@ -61,12 +82,14 @@ routes on managed installations and restarts Ofelia. Custom installations keep
 their existing routing and branding. Verify the public URLs as in the
 [installation guide](installation.md#9-verify-and-sign-in).
 
-On an Ansible controller, use the same inventory as for installation. Its explicit
-image settings take precedence over the release manifest. Ansible checks both URLs
-over HTTPS and installs the host command in `modern_ui_tools_dir`.
+With Ansible, move the controller's checkout to the release tag the same way and
+use the same inventory as for installation. Its explicit image settings take
+precedence over the release manifest. Ansible checks both URLs over HTTPS and
+installs the host command in `modern_ui_tools_dir`. Run this from the controller's
+checkout:
 
 ```bash
-/opt/mailcow-modern-ui-tools/update.sh --inventory /path/to/inventory.yml --limit mail.example.org
+./update.sh --inventory /path/to/inventory.yml --limit mail.example.org
 ```
 
 The [Ansible update playbook](ansible.md#updates-and-pinned-versions) accepts the usual
@@ -75,17 +98,17 @@ Ansible options. Keep persistent changes to image pins in the inventory.
 ## Rspamd UI password
 
 On stock mailcow, `dockerapi-mailcow` generates a new TLS certificate on every
-start, including a plain `docker compose restart`. The managed installer on
-`main` reads its public certificate through the local Docker daemon and mounts
+start, including a plain `docker compose restart`. Since version 1.0.0 the managed
+installer reads its public certificate through the local Docker daemon and mounts
 the trust directory read-only in the API. It uses this pin for the default
 `https://dockerapi:443` endpoint. Custom endpoints and explicit CA settings keep
 their existing trust configuration.
 
 If changing the Rspamd password returns HTTP 502 after a restart, refresh the
-stock pin from the mailcow directory using the new tools:
+stock pin from the mailcow directory using the tools from version 1.0.0 or later:
 
 ```bash
-/opt/mailcow-modern-ui-tools/update.sh --refresh-dockerapi-ca --mailcow-dir "$MAILCOW_DIR"
+/opt/mailcow-modern-ui/update.sh --refresh-dockerapi-ca --mailcow-dir "$MAILCOW_DIR"
 ```
 
 Retry the password change. This command works with the new managed path and

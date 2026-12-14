@@ -3,7 +3,7 @@
 Run these commands on an **existing mailcow server**, as root or with `sudo`.
 Use one block at a time and stop if it fails.
 
-Upgrade mailcow to the latest 2026-11 patch before installing Preview 7.
+Upgrade mailcow to the latest 2026-11 patch before installing version 1.0.0.
 The required database schema is `02112026_1600`. [Compatibility and schema history](compatibility.md).
 
 You also need a working HTTPS certificate,
@@ -17,7 +17,7 @@ update mode below. Preview 5 and earlier require Python **3.9+**.
 ## 1. Download
 
 ```bash
-git clone --branch v0.1.0-preview.7 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui
+git clone --branch v1.0.0 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui
 ```
 
 ## 2. Set your mailcow directory
@@ -35,10 +35,10 @@ MAILCOW_DIR=/opt/mailcow-dockerized
 python3 /opt/mailcow-modern-ui/scripts/manage.py configure --mailcow-dir "$MAILCOW_DIR"
 ```
 
-The default image pair is pinned in [this preview's release manifest](../deploy/release.json).
+The default image pair is pinned in [this release's manifest](../deploy/release.json).
 Re-running these commands installs the same UI and API builds.
-The same builds are publicly available as `ghcr.io/feldsam-inc/mailcow-rest-v2:0.1.0-preview.7`
-and `ghcr.io/feldsam-inc/mailcowui-ng:0.1.0-preview.7`; the installer uses their fixed digests.
+The same builds are publicly available as `ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.0`
+and `ghcr.io/feldsam-inc/mailcowui-ng:1.0.0`; the installer uses their fixed digests.
 
 This adds a managed `include` to `docker-compose.override.yml`, preserves other
 services and comments, generates the application key once, and validates Compose.
@@ -145,7 +145,7 @@ Both switches test and reload nginx, with automatic restoration if activation fa
 
 ## Image overrides and the development channel
 
-The preview already uses fixed image digests. To select another compatible pair,
+The release already uses fixed image digests. To select another compatible pair,
 use `--api-image` and `--ui-image` in step 3:
 
 ```bash
@@ -175,7 +175,7 @@ whose two services have ordinary block-style definitions and literal image refer
 in `docker-compose.override.yml`. Use the installer from Preview 6 or newer:
 
 ```bash
-python3 /opt/mailcow-modern-ui/scripts/manage.py update-images --mailcow-dir "$MAILCOW_DIR" --api-image ghcr.io/feldsam-inc/mailcow-rest-v2:0.1.0-preview.7 --ui-image ghcr.io/feldsam-inc/mailcowui-ng:0.1.0-preview.7
+python3 /opt/mailcow-modern-ui/scripts/manage.py update-images --mailcow-dir "$MAILCOW_DIR" --api-image ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.0 --ui-image ghcr.io/feldsam-inc/mailcowui-ng:1.0.0
 ```
 
 Use published version tags or digests instead of `latest` to pin a fixed pair. This

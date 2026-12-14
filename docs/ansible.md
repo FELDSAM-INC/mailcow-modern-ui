@@ -5,7 +5,7 @@ Run Ansible on your workstation or automation host. It connects over SSH to an
 (Preview 5 and earlier require Python 3.9+). The server's Python version must also be supported
 by your controller's Ansible release. The server needs Docker Compose 2.20.3+, mailcow
 **2026-11** with its latest upstream patches, and a working HTTPS URL.
-Upgrade mailcow before running the Preview 7 playbook.
+Upgrade mailcow before running the playbook.
 See [compatibility and the database schema check](compatibility.md).
 
 The playbook uses only `ansible-core` built-in modules; no Galaxy collections or
@@ -15,7 +15,7 @@ The target Python version must also be supported by that Ansible release.
 ## 1. Download
 
 ```bash
-git clone --branch v0.1.0-preview.7 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git
+git clone --branch v1.0.0 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git
 ```
 
 ```bash
@@ -60,7 +60,7 @@ It uses the same configuration helper and template as manual installation.
 ## Updates and pinned versions
 
 The original `ansible/install.yml` handles both initial installation and updates.
-The tools on `main` after Preview 7 also include an update-only playbook. Run it from
+Since version 1.0.0 the tools also include an update-only playbook. Run it from
 the controller with your existing inventory:
 
 ```bash
@@ -77,7 +77,7 @@ It verifies both add-on services are already configured before applying changes.
 Explicit inventory image settings take precedence. With those settings omitted,
 the controller uses the fixed pair in its [release manifest](../deploy/release.json).
 Use the checkout for the release you want. Older release tags use `ansible/install.yml`.
-To obtain the new tools alongside a pinned checkout, see the [update guide](maintenance.md#update).
+To move a checkout to a newer release, see the [update guide](maintenance.md#update).
 
 | Inventory variable | Default | Purpose |
 | --- | --- | --- |
@@ -103,8 +103,8 @@ that host's inventory entry:
 
 ```yaml
 modern_ui_existing_installation: true
-modern_ui_api_image: ghcr.io/feldsam-inc/mailcow-rest-v2:0.1.0-preview.7
-modern_ui_web_image: ghcr.io/feldsam-inc/mailcowui-ng:0.1.0-preview.7
+modern_ui_api_image: ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.0
+modern_ui_web_image: ghcr.io/feldsam-inc/mailcowui-ng:1.0.0
 ```
 
 Use published version tags or digests for fixed builds. The playbook changes only the

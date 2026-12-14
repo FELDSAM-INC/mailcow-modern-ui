@@ -3,8 +3,8 @@
 A modern web interface for mailcow, with compact desktop tables, mobile layouts,
 light and dark themes, and a shared design across administration and account settings.
 
-**[Community Preview 7 — v0.1.0-preview.7](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v0.1.0-preview.7)**
-is the current community prerelease. See its [release notes](docs/releases/0.1.0-preview.7.md)
+**[mailcow Modern UI 1.0.0 — v1.0.0](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v1.0.0)**
+is the current release. See its [release notes](docs/releases/1.0.0.md)
 for the fixed component builds, requirements, and validation scope.
 
 **[Install manually](docs/installation.md) · [Install with Ansible](docs/ansible.md) ·
@@ -34,10 +34,12 @@ The [full gallery](https://feldsam-inc.github.io/mailcow-modern-ui/) opens direc
 browser and includes both themes. Use its **Download this showcase** button for an
 offline `.html` copy.
 
-Community Preview 7 shows assigned domain quota, helps administrators free quota for
-new mailboxes, and filters sync sources by destination mailbox. System & Containers
-shows the installed UI version. Both images include dependency and security updates.
-Preview 7 requires mailcow 2026-11 and its November database schema. [Compatibility details](docs/compatibility.md).
+Version 1.0.0 opens the release and delete links of quarantine notification emails on a
+confirmation page, so that opening a link no longer changes anything by itself. It adds
+sync source presets for Czech and Slovak providers, opens SOGo on behalf of eligible
+mailboxes, and ships update commands for existing installations. Both images include
+dependency and security updates.
+Version 1.0.0 requires mailcow 2026-11 and its November database schema. [Compatibility details](docs/compatibility.md).
 
 ## Installation
 
@@ -46,9 +48,9 @@ Upgrade upstream mailcow to the latest November patch release before installing 
 The installer checks the mailcow Compose schema declaration and the API checks the live database
 before starting. Versions `2026-11`, `2026-11a` and `2026-11b` declare schema `02112026_1600`.
 
-[Compatibility and schema history](docs/compatibility.md) · [November features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v0.1.0-preview.7/docs/mailcow-2026-11.md)
+[Compatibility and schema history](docs/compatibility.md) · [November features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v1.0.0/docs/mailcow-2026-11.md)
 
-This is a community development preview, maintained independently of the mailcow project.
+This is a community project, maintained independently of the mailcow project.
 
 Both installation paths pull public images for **Linux AMD64 and ARM64**.
 No application build or registry login is needed.
@@ -68,7 +70,7 @@ custom overrides, and stores the application key privately. The API creates its 
 
 Both installers default to the fixed UI/API image digests in
 [deploy/release.json](deploy/release.json). Both images also have the version tag
-`0.1.0-preview.7`, matching the `v0.1.0-preview.7` Git release without its `v` prefix.
+`1.0.0`, matching the `v1.0.0` Git release without its `v` prefix.
 The component `latest` tags remain a moving development channel and require an explicit
 image override.
 

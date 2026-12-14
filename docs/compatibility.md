@@ -1,6 +1,6 @@
 # Compatibility
 
-Community Preview 7 requires mailcow 2026-11 and database schema `02112026_1600`.
+Version 1.0.0, like Community Preview 7, requires mailcow 2026-11 and database schema `02112026_1600`.
 Update upstream mailcow before updating the API and UI. Use the latest upstream patch release.
 The installer checks the effective `php-fpm-mailcow` Compose environment. The API separately
 checks the running database before migrations and startup.
