@@ -20,8 +20,8 @@
       "image": "ghcr.io/feldsam-inc/mailcow-rest-v2@sha256:8784abfa8a63f6db8c8524570583c44132768aa9934033bc037ca8d11912085f"
     },
     "ui": {
-      "revision": "68f6ac02fee71871b3b8ed6c2657b6bd16d2e80b",
-      "image": "ghcr.io/feldsam-inc/mailcowui-ng@sha256:c6fb3dbcd4de40c5a386d83fe641cefe7f6676e8d52e5abdb51eccbe8e11202c"
+      "revision": "d96b3d211b1739dda3d5ee3755056a433a96ed26",
+      "image": "ghcr.io/feldsam-inc/mailcowui-ng@sha256:cd191fc5a9579f69d22e62645ebfa31177e0d8b98edd5730a8ec7295d3281c8e"
     }
   }
 }
