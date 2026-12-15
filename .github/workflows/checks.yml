@@ -58,9 +58,9 @@ jobs:
       - name: Prepare release assets
         run: |
           mkdir release-assets
-          cp deploy/release.json docs/mailcow-modern-ui-showcase.html release-assets/
+          cp deploy/release.json docs/mailcow-modern-ui-showcase.html install.sh release-assets/
           cd release-assets
-          sha256sum release.json mailcow-modern-ui-showcase.html > SHA256SUMS
+          sha256sum release.json mailcow-modern-ui-showcase.html install.sh > SHA256SUMS
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

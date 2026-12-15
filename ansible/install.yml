@@ -75,13 +75,16 @@
         - deploy/sources.json
         - deploy/release.json
 
-    - name: Install the host update command
+    - name: Install the host update and switch commands
       ansible.builtin.copy:
-        src: "{{ modern_ui_source }}/update.sh"
-        dest: "{{ modern_ui_tools_dir }}/update.sh"
+        src: "{{ modern_ui_source }}/{{ item }}"
+        dest: "{{ modern_ui_tools_dir }}/{{ item }}"
         owner: root
         group: root
         mode: '0755'
+      loop:
+        - update.sh
+        - switch.sh
 
     - name: Configure the addon or update the existing custom installation
       ansible.builtin.command:

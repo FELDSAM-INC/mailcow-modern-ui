@@ -32,18 +32,48 @@ docker image inspect --format '{{json .RepoDigests}}' "$(docker inspect --format
 
 ## Update
 
-An update has two steps: move the installer tools to the release you want, then let
-them switch both images. The [releases page](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases)
-lists the versions. Check the release notes and schema requirements first.
-
-Set the release tag. The updater exists since `v1.0.0`:
+On the mailcow host, run the update command in the mailcow directory:
 
 ```bash
-MODERN_UI_RELEASE=v1.0.1
+./update-modern-ui.sh
 ```
 
-Move the checkout you installed from to that tag. A checkout that is still on a
-preview tag moves the same way:
+It is the same command as `/opt/mailcow-modern-ui/update.sh`. It moves the tools in
+`/opt/mailcow-modern-ui` to the newest release, pulls that release's two images, starts
+the API and the UI, waits for readiness, refreshes the saved routes and restarts Ofelia.
+The [releases page](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases) lists the
+versions; check the release notes and schema requirements first. Verify the public URLs
+as in the [installation guide](installation.md#9-verify-and-sign-in).
+
+Which images the update selects depends on how they are configured:
+
+| Configured image | What the update does |
+| --- | --- |
+| A digest, as the installer pins it | Moves it to the new release's image |
+| A tag you chose, such as `:latest` | Pulls the tag again and keeps it |
+
+Options change this for one run:
+
+| Option | Effect |
+| --- | --- |
+| `--no-self-update` | Keep the tools at their version, for example to stay on a release |
+| `--keep-images` | Pull the configured images again, also those pinned by digest |
+| `--release-images` | Set both images to the release's pair, also those with a tag |
+| `--api-image REF`, `--ui-image REF` | Use the named image |
+
+The command finds the mailcow directory by itself when you run it there. From another
+directory, add `--mailcow-dir "$MAILCOW_DIR"`. Custom installations, whose two services
+live in your own Compose override, keep their routing and branding. Tools that are not a
+Git checkout or are not at a release tag stay as they are.
+
+### From version 1.0.x or a preview
+
+The update command of these versions does not fetch newer tools, and the commands are
+not linked into the mailcow directory yet. Move the tools to the new release once by hand:
+
+```bash
+MODERN_UI_RELEASE=v1.1.0
+```
 
 ```bash
 git -C /opt/mailcow-modern-ui fetch --depth 1 origin tag "$MODERN_UI_RELEASE"
@@ -54,36 +84,23 @@ git -C /opt/mailcow-modern-ui checkout "$MODERN_UI_RELEASE"
 ```
 
 If that directory is not a Git checkout, clone the release into a new directory
-instead and use its path in the commands below:
+instead and use its path in the next command:
 
 ```bash
 git clone --branch "$MODERN_UI_RELEASE" --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui-tools
 ```
 
-On the mailcow host, switch to the image pair of that release. The pair comes from
-the checkout's `deploy/release.json`:
-
-```bash
-/opt/mailcow-modern-ui/update.sh --mailcow-dir "$MAILCOW_DIR" --release-images
-```
-
-Without `--release-images` the updater refreshes the images already selected in
-Compose. A moving tag such as `:latest` picks up a new image. A digest, which is the
-installer's default, stays pinned, so this form does not move such an installation
-to a new release.
+Then update. This also links `update-modern-ui.sh` and `switch-modern-ui.sh` into the
+mailcow directory, so later updates are the single command above:
 
 ```bash
 /opt/mailcow-modern-ui/update.sh --mailcow-dir "$MAILCOW_DIR"
 ```
 
-For custom images, pass `--api-image REF` and/or `--ui-image REF`. The host command
-pulls both images, starts the two services, waits for readiness, refreshes the saved
-routes on managed installations and restarts Ofelia. Custom installations keep
-their existing routing and branding. Verify the public URLs as in the
-[installation guide](installation.md#9-verify-and-sign-in).
+### With Ansible
 
-With Ansible, move the controller's checkout to the release tag the same way and
-use the same inventory as for installation. Its explicit image settings take
+Move the controller's checkout to the release tag with the two `git` commands above
+and use the same inventory as for installation. Its explicit image settings take
 precedence over the release manifest. Ansible checks both URLs over HTTPS and
 installs the host command in `modern_ui_tools_dir`. Run this from the controller's
 checkout:
@@ -94,6 +111,30 @@ checkout:
 
 The [Ansible update playbook](ansible.md#updates-and-pinned-versions) accepts the usual
 Ansible options. Keep persistent changes to image pins in the inventory.
+
+## Switch between `/ng/` and `/`
+
+Run the switch command in the mailcow directory. Without a path it shows where the
+Modern UI opens now and asks before changing it:
+
+```bash
+./switch-modern-ui.sh
+```
+
+Name the path to switch without a question:
+
+```bash
+./switch-modern-ui.sh /
+```
+
+```bash
+./switch-modern-ui.sh /ng/
+```
+
+At `/` the classic interface stays available at `/index.php`; at `/ng/` it stays at `/`.
+nginx is tested and reloaded, and a failed change restores the previous routes.
+[What the `/` mode forwards](installation.md#optional-use--instead-of-ng). With Ansible,
+set `modern_ui_path` in the inventory instead, so that the next playbook run keeps it.
 
 ## Rspamd UI password
 
@@ -142,8 +183,8 @@ python3 /opt/mailcow-modern-ui/scripts/manage.py configure --mailcow-dir "$MAILC
 
 Replace the placeholders, then run the host updater with the configured image pair. Check compatibility notes before downgrading: changing images does not reverse
 database migrations. If a release needs a database rollback, restore its matching backup.
-Before reverting to a UI image without root-routing support, switch back to `/ng/` using
-`activate --ui-path /ng/ --mailcow-dir "$MAILCOW_DIR"`.
+Before reverting to a UI image without root-routing support, switch back to `/ng/` with
+`./switch-modern-ui.sh /ng/`.
 The updater also returns the quarantine notification links to mailcow's classic page when
 the reverted UI image has no confirmation page for them. After changing the UI image by
 any other means, run `activate --mailcow-dir "$MAILCOW_DIR"` so that the link routing
@@ -173,7 +214,8 @@ python3 /opt/mailcow-modern-ui/scripts/manage.py detach --mailcow-dir "$MAILCOW_
 docker compose restart ofelia-mailcow
 ```
 
-The managed Compose include is removed; other overrides remain. The classic interface
+The managed Compose include and the two linked commands are removed; other overrides
+remain. The classic interface
 continues to work. The application key, local configuration backups, and API database
 tables remain for a later reinstall. Mail, mailboxes, and mailcow volumes are retained.
 Deactivation removes all managed nginx routes, including the optional root snippets.

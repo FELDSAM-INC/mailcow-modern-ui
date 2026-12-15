@@ -7,3 +7,6 @@ ansible/*.retry
 
 # Local security reports may include source and vulnerability details.
 /security-reports/
+
+# The mailcow directory saved by install.sh.
+/.mailcow-dir

@@ -162,6 +162,7 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
             if result.returncode:
                 raise AssertionError(result.stdout + result.stderr)
             assert os.access(root / "tools/update.sh", os.X_OK)
+            assert os.access(root / "tools/switch.sh", os.X_OK)
             recap = next(line for line in result.stdout.splitlines() if "unreachable=" in line)
             if attempt in (2, 6, 8):
                 assert re.search(r"changed=0\b", recap), recap
@@ -199,6 +200,12 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
         # Run the actual host command copied by Ansible, from the mailcow directory.
         subprocess.run([str(root / "tools/update.sh")], cwd=root, env=env, check=True)
         assert (root / "modern-ui/secrets.env").read_bytes() == original_key
+        # The host command links itself and the switch command into the mailcow directory.
+        for name, target in fixture.manage.COMMANDS.items():
+            assert os.readlink(root / name) == str(root / "tools" / target)
+        switched = "/ng/" if path == "/" else "/"
+        subprocess.run([str(root / "switch-modern-ui.sh"), switched], cwd=REPO, env=env, check=True)
+        assert (root / "modern-ui/ui-path").read_text().strip() == switched
         legacy = fixture.InstallationTests()
         legacy.setUp()
         try:
@@ -255,7 +262,8 @@ elif not any(word in args for word in ['pull', 'exec', 'restart']):
             assert sum("restart" in command for command in legacy_commands) == 1
             assert not any("exec" in command for command in legacy_commands), "Existing nginx routes must stay unchanged"
             subprocess.run(
-                [str(REPO / "update.sh"), "--mailcow-dir", str(legacy_root), "--release-images"],
+                # The checkout under test must stay at its revision.
+                [str(REPO / "update.sh"), "--no-self-update", "--mailcow-dir", str(legacy_root), "--release-images"],
                 env=legacy_env, check=True,
             )
             after = fixture.manage.compose_model(legacy_root)

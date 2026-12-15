@@ -647,6 +647,181 @@ services:
                 manage.detach(self.root)
         self.assertIn(manage.BLOCK, (self.root / "docker-compose.override.yml").read_text())
 
+    def offline(self):
+        """Runs Compose configuration for real, and records pulls, starts and nginx commands."""
+        calls = []
+        real_run, real_compose = manage.run, manage.compose
+
+        def run(args, root, input_text=None):
+            if args[:2] == ["docker", "pull"]:
+                calls.append(("pull", args[2]))
+                return ""
+            return real_run(args, root, input_text)
+
+        def compose(root, *args, **kwargs):
+            if args[0] in ("up", "restart"):
+                calls.append((args[0],) + tuple(name for name in args if name.endswith("-mailcow")))
+                return ""
+            if args[0] == "exec":
+                if "wget" in args:
+                    return self.root_manifest()
+                calls.append(("nginx",) + args[4:])
+                return ""
+            return real_compose(root, *args, **kwargs)
+
+        return calls, patch.object(manage, "run", side_effect=run), patch.object(manage, "compose", side_effect=compose)
+
+    def images(self):
+        services = manage.compose_model(self.root)["services"]
+        return [services[name]["image"] for name in manage.SERVICES]
+
+    def test_install_runs_every_step_and_can_be_repeated(self):
+        api, ui = "example.invalid/api@sha256:" + "a" * 64, "example.invalid/ui@sha256:" + "b" * 64
+        calls, run, compose = self.offline()
+        with run, compose, patch("sys.stderr", new_callable=io.StringIO):
+            manage.install(self.root, api, ui, "/")
+            self.assertEqual(calls, [
+                ("pull", api),
+                ("pull", ui),
+                ("up",) + manage.SERVICES,
+                ("nginx", "-t"),
+                ("nginx", "-s", "reload"),
+                ("restart", "ofelia-mailcow"),
+            ])
+            self.assertEqual(self.images(), [api, ui])
+            self.assertTrue(manage.owned(self.root))
+            self.assertEqual(manage.ui_path(self.root), "/")
+            self.assertTrue((self.root / "data/conf/nginx/site.modern-ui-root.custom").is_file())
+            for name, target in manage.COMMANDS.items():
+                self.assertEqual(os.readlink(str(self.root / name)), str(manage.SOURCE / target))
+            key = (self.root / "modern-ui/secrets.env").read_bytes()
+            del calls[:]
+            # A second run keeps the key and the chosen path, and changes no route.
+            manage.install(self.root, api, ui)
+            self.assertEqual([call[0] for call in calls], ["pull", "pull", "up", "restart"])
+            self.assertEqual((self.root / "modern-ui/secrets.env").read_bytes(), key)
+            self.assertEqual(manage.ui_path(self.root), "/")
+
+    def test_install_refuses_an_old_schema_before_pulling(self):
+        compose_file = self.root / "docker-compose.yml"
+        compose_file.write_text(compose_file.read_text().replace("02112026_1600", "18082026_1200"))
+        calls, run, compose = self.offline()
+        with run, compose, self.assertRaises(manage.InstallError):
+            manage.install(self.root, "example.invalid/api:new", "example.invalid/ui:new")
+        self.assertEqual(calls, [])
+        self.assertFalse((self.root / "modern-ui").exists())
+
+    def test_update_moves_digest_pins_to_the_release_and_pulls_chosen_tags_again(self):
+        old = ["example.invalid/api@sha256:" + "1" * 64, "example.invalid/ui@sha256:" + "2" * 64]
+        release = ("example.invalid/api@sha256:" + "3" * 64, "example.invalid/ui@sha256:" + "4" * 64)
+        manage.configure(self.root, *old)
+        calls, run, compose = self.offline()
+        with run, compose, patch("sys.stderr", new_callable=io.StringIO):
+            with patch.object(manage, "routes", return_value=False):
+                manage.update(self.root, None, None, release)
+                self.assertEqual(calls[:2], [("pull", release[0]), ("pull", release[1])])
+                self.assertEqual(self.images(), list(release))
+                # A tag the operator chose stays; the other image still follows the release.
+                manage.configure(self.root, "example.invalid/api:latest", old[1])
+                del calls[:]
+                manage.update(self.root, None, None, release)
+                self.assertEqual(calls[:2], [("pull", "example.invalid/api:latest"), ("pull", release[1])])
+                self.assertEqual(self.images(), ["example.invalid/api:latest", release[1]])
+                # Without a release (--keep-images) every configured image is pulled again.
+                manage.configure(self.root, *old)
+                del calls[:]
+                manage.update(self.root, None, None)
+                self.assertEqual(calls[:2], [("pull", old[0]), ("pull", old[1])])
+                self.assertEqual(self.images(), old)
+                # An explicit image wins over the release.
+                manage.update(self.root, "example.invalid/api:chosen", None, release)
+                self.assertEqual(self.images(), ["example.invalid/api:chosen", release[1]])
+        self.assertTrue((self.root / "update-modern-ui.sh").is_symlink())
+
+    def test_update_options_select_the_release_pair(self):
+        seen = []
+        release = ("example.invalid/api@sha256:" + "3" * 64, "example.invalid/ui@sha256:" + "4" * 64)
+
+        def update(root, api_image, ui_image, pair=None):
+            seen.append((api_image, ui_image, pair))
+
+        def main(*options):
+            with patch("sys.argv", ["manage.py", "update", "--mailcow-dir", str(self.root)] + list(options)):
+                with patch("sys.stdout", new_callable=io.StringIO), patch("sys.stderr", new_callable=io.StringIO):
+                    return manage.main()
+
+        with patch.object(manage, "update", side_effect=update), patch.object(manage, "release_pair", return_value=release):
+            self.assertEqual(main(), 0)
+            self.assertEqual(main("--keep-images"), 0)
+            self.assertEqual(main("--release-images"), 0)
+            self.assertEqual(main("--ui-image", "example.invalid/ui:chosen"), 0)
+            for refused in (["--keep-images", "--release-images"], ["--ui-path", "/"]):
+                with self.assertRaises(SystemExit):
+                    main(*refused)
+        self.assertEqual(seen, [
+            (None, None, release),
+            (None, None, None),
+            (release[0], release[1], release),
+            (None, "example.invalid/ui:chosen", release),
+        ])
+
+    def test_commands_are_linked_into_the_mailcow_directory_and_removed_again(self):
+        (self.root / ".git/info").mkdir(parents=True)
+        exclude = self.root / ".git/info/exclude"
+        exclude.write_text("# local excludes")
+        self.assertTrue(manage.commands(self.root))
+        self.assertFalse(manage.commands(self.root))
+        for name, target in manage.COMMANDS.items():
+            self.assertEqual(os.readlink(str(self.root / name)), str(manage.SOURCE / target))
+        self.assertEqual(exclude.read_text(), "# local excludes\n/update-modern-ui.sh\n/switch-modern-ui.sh\n")
+        # A link to another place is corrected; a file of the operator is never replaced.
+        link = self.root / "update-modern-ui.sh"
+        link.unlink()
+        link.symlink_to("/somewhere/else")
+        own = self.root / "switch-modern-ui.sh"
+        own.unlink()
+        own.write_text("operator's own script\n")
+        with patch("sys.stderr", new_callable=io.StringIO) as errors:
+            self.assertTrue(manage.commands(self.root))
+        self.assertIn("left as it is", errors.getvalue())
+        self.assertEqual(os.readlink(str(link)), str(manage.SOURCE / "update.sh"))
+        self.assertEqual(own.read_text(), "operator's own script\n")
+        self.assertTrue(manage.commands(self.root, remove=True))
+        self.assertFalse(link.exists() or link.is_symlink())
+        self.assertEqual(own.read_text(), "operator's own script\n")
+        self.assertFalse(manage.commands(self.root, remove=True))
+
+    def test_detach_removes_the_linked_commands(self):
+        self.configure()
+        manage.commands(self.root)
+        original = manage.compose
+
+        def stopped(root, *args):
+            return "" if args[0] == "ps" else original(root, *args)
+
+        with patch.object(manage, "compose", side_effect=stopped):
+            self.assertTrue(manage.detach(self.root))
+        for name in manage.COMMANDS:
+            self.assertFalse((self.root / name).is_symlink())
+
+    def test_ui_path_reports_the_saved_choice_only_while_routes_are_active(self):
+        def reported():
+            with patch("sys.argv", ["manage.py", "ui-path", "--mailcow-dir", str(self.root)]):
+                with patch("sys.stdout", new_callable=io.StringIO) as output:
+                    self.assertEqual(manage.main(), 0)
+            return output.getvalue()
+
+        self.assertEqual(reported(), "inactive\n")
+        self.configure()
+        self.assertEqual(reported(), "inactive\n")
+        with patch.object(manage, "compose", return_value=self.root_manifest()):
+            manage.routes(self.root)
+            self.assertEqual(reported(), "/ng/\n")
+            manage.routes(self.root, ui_path="/")
+            self.assertEqual(reported(), "/\n")
+            manage.routes(self.root, remove=True)
+        self.assertEqual(reported(), "inactive\n")
+
     def test_rejects_image_injection(self):
         for value in ['image"\nprivileged: true', "image $(id)", ""]:
             with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):

@@ -15,7 +15,7 @@ The target Python version must also be supported by that Ansible release.
 ## 1. Download
 
 ```bash
-git clone --branch v1.0.1 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git
+git clone --branch v1.1.0 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git
 ```
 
 ```bash
@@ -77,7 +77,14 @@ It verifies both add-on services are already configured before applying changes.
 Explicit inventory image settings take precedence. With those settings omitted,
 the controller uses the fixed pair in its [release manifest](../deploy/release.json).
 Use the checkout for the release you want. Older release tags use `ansible/install.yml`.
-To move a checkout to a newer release, see the [update guide](maintenance.md#update).
+To move the controller's checkout to a newer release, fetch and check out its tag:
+
+```bash
+git fetch --depth 1 origin tag v1.1.0 && git checkout v1.1.0
+```
+
+The host's own `update.sh` is for installations made on the host. On a host that
+Ansible manages, keep the image settings and the UI path in the inventory.
 
 | Inventory variable | Default | Purpose |
 | --- | --- | --- |
@@ -103,8 +110,8 @@ that host's inventory entry:
 
 ```yaml
 modern_ui_existing_installation: true
-modern_ui_api_image: ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.1
-modern_ui_web_image: ghcr.io/feldsam-inc/mailcowui-ng:1.0.1
+modern_ui_api_image: ghcr.io/feldsam-inc/mailcow-rest-v2:1.1.0
+modern_ui_web_image: ghcr.io/feldsam-inc/mailcowui-ng:1.1.0
 ```
 
 Use published version tags or digests for fixed builds. The playbook changes only the

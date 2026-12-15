@@ -31,6 +31,8 @@ include:
 """
 OWNER = "mailcow-modern-ui\n"
 ROOT_FILES = ("site.modern-ui-root.custom", "modern-ui-root-proxy.custom")
+# Commands linked into the mailcow directory, where operators run mailcow's own update.sh.
+COMMANDS = {"update-modern-ui.sh": "update.sh", "switch-modern-ui.sh": "switch.sh"}
 # The quarantine link routes of site.restv2.custom, installed only for a UI that serves them.
 LINK_ROUTES = re.compile(
     r"^# BEGIN quarantine-notification-links\n.*?^# END quarantine-notification-links\n\n?",
@@ -612,44 +614,125 @@ def detach(root):
     except (InstallError, OSError):
         restore(override, previous)
         raise
+    commands(root, remove=True)
     # Retain the key and API-owned database data for a reversible reinstall.
     return True
 
 
-def update(root, api_image, ui_image):
+def commands(root, remove=False):
+    """Link the update and switch commands into the mailcow directory, or remove the links."""
+    changed = False
+    for name, target in COMMANDS.items():
+        link = root / name
+        wanted = SOURCE / target
+        if link.is_symlink():
+            if not remove and os.readlink(str(link)) == str(wanted):
+                continue
+            link.unlink()
+            changed = True
+        elif link.exists():
+            # Never replace a file an operator put there.
+            if not remove:
+                print(str(link) + " exists and is not a link; it was left as it is.", file=sys.stderr)
+            continue
+        if not remove and wanted.is_file():
+            link.symlink_to(wanted)
+            changed = True
+    exclude = root / ".git/info/exclude"
+    if not remove and exclude.is_file() and not exclude.is_symlink():
+        # Keep `git status` of the mailcow checkout as it was. The file is local to that clone.
+        text = exclude.read_text()
+        missing = ["/" + name for name in COMMANDS if "/" + name not in text.splitlines()]
+        if missing:
+            separator = "" if not text or text.endswith("\n") else "\n"
+            exclude.write_text(text + separator + "\n".join(missing) + "\n")
+            changed = True
+    return changed
+
+
+def release_pair():
+    try:
+        release = json.loads((SOURCE / "deploy/release.json").read_text())
+        return (
+            image_reference(release["images"]["api"]["image"]),
+            image_reference(release["images"]["ui"]["image"]),
+        )
+    except (OSError, ValueError, KeyError, TypeError, argparse.ArgumentTypeError):
+        raise InstallError("Invalid or missing release manifest: deploy/release.json") from None
+
+
+def start(root, images):
+    # Pull both before editing configuration or replacing a running service. Direct pulls
+    # also work with the pull_policy: never used by existing custom installations.
+    for service, image in zip(SERVICES, images):
+        print("Pulling " + service + " (" + image + ")", file=sys.stderr, flush=True)
+        run(["docker", "pull", image], root)
+
+
+def wait_ready(root):
+    print("Starting the API and UI and waiting for readiness", file=sys.stderr, flush=True)
+    compose(root, "up", "-d", "--no-deps", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180", *SERVICES)
+
+
+def install(root, api_image, ui_image, ui_path=None):
+    """Every step of a new managed installation; safe to run again after a failure."""
+    preflight(root)
+    require_supported_schema(compose_model(root))
+    images = [image_reference(ref) for ref in (api_image, ui_image)]
+    start(root, images)
+    configure(root, *images)
+    wait_ready(root)
+    routes(root, ui_path=ui_path)
+    compose(root, "restart", "ofelia-mailcow")
+    commands(root)
+
+
+def update(root, api_image, ui_image, release=None):
+    """Update both services. `release` is this installer's pair: an image that is pinned by
+    digest, as the installer pins it, moves to it; a tag the operator chose is pulled again."""
     preflight(root)
     model = compose_model(root)
     require_supported_schema(model)
     current = [model["services"].get(name, {}).get("image") for name in SERVICES]
     if not all(current):
         raise InstallError("Both Modern UI services must already be configured. Use the install guide for a new host.")
-    images = [image_reference(ref) for ref in (api_image or current[0], ui_image or current[1])]
+    followed = [
+        pinned if release and "@sha256:" in configured else configured
+        for configured, pinned in zip(current, release or current)
+    ]
+    images = [image_reference(ref) for ref in (api_image or followed[0], ui_image or followed[1])]
     managed = owned(root)
-    # Pull both before editing configuration or replacing a running service. Direct pulls
-    # also work with the pull_policy: never used by existing custom installations.
-    for service, image in zip(SERVICES, images):
-        print("Pulling " + service + " (" + image + ")", file=sys.stderr, flush=True)
-        run(["docker", "pull", image], root)
+    start(root, images)
     if managed:
         configure(root, *images)
     else:
         update_images(root, *images)
-    print("Starting the API and UI and waiting for readiness", file=sys.stderr, flush=True)
-    compose(root, "up", "-d", "--no-deps", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180", *SERVICES)
+    wait_ready(root)
     if managed:
         routes(root)
     # Refresh even on a retry after a failed activation or scheduler restart.
     compose(root, "restart", "ofelia-mailcow")
+    if managed:
+        commands(root)
+
+
+def ui_path(root):
+    """The saved browser path of a managed installation, or None before activation."""
+    preflight(root)
+    if not owned(root) or not (root / "data/conf/nginx/site.restv2.custom").is_file():
+        return None
+    saved = snapshot(root / "modern-ui/ui-path")
+    return saved[0].decode().strip() if saved else "/ng/"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["configure", "update", "update-images", "refresh-dockerapi-ca", "activate", "deactivate", "detach"])
+    parser.add_argument("action", choices=["install", "configure", "update", "update-images", "refresh-dockerapi-ca", "activate", "deactivate", "detach", "ui-path"])
     parser.add_argument("--mailcow-dir", type=Path, required=True)
     parser.add_argument(
         "--ui-path",
         choices=["/ng/", "/"],
-        help="UI browser path for activate; omitting it preserves the installed mode",
+        help="UI browser path for install and activate; omitting it preserves the installed mode",
     )
     parser.add_argument(
         "--api-image",
@@ -661,28 +744,31 @@ def main():
         type=image_reference,
         help="Override the UI image pinned in deploy/release.json",
     )
-    parser.add_argument("--release-images", action="store_true", help="Update to the pair in deploy/release.json")
+    parser.add_argument("--release-images", action="store_true", help="Update both images to the pair in deploy/release.json")
+    parser.add_argument("--keep-images", action="store_true", help="Update without moving digest-pinned images to the pair in deploy/release.json")
     args = parser.parse_args()
     if args.release_images and (args.action != "update" or args.api_image or args.ui_image):
         parser.error("--release-images requires update and cannot be combined with image overrides")
-    if args.ui_path is not None and args.action != "activate":
-        parser.error("--ui-path is only supported with activate")
+    if args.keep_images and (args.action != "update" or args.release_images):
+        parser.error("--keep-images requires update and cannot be combined with --release-images")
+    if args.ui_path is not None and args.action not in ("install", "activate"):
+        parser.error("--ui-path is only supported with install and activate")
     root = args.mailcow_dir.resolve()
     try:
-        if args.action in ("configure", "update", "update-images"):
+        if args.action == "ui-path":
+            print(ui_path(root) or "inactive")
+            return 0
+        if args.action in ("install", "configure", "update", "update-images"):
             if args.release_images or (args.action != "update" and (args.api_image is None or args.ui_image is None)):
-                try:
-                    release = json.loads((SOURCE / "deploy/release.json").read_text())
-                    api_image = image_reference(release["images"]["api"]["image"])
-                    ui_image = image_reference(release["images"]["ui"]["image"])
-                except (OSError, ValueError, KeyError, TypeError, argparse.ArgumentTypeError):
-                    raise InstallError(
-                        "Invalid or missing release manifest: deploy/release.json"
-                    ) from None
+                api_image, ui_image = release_pair()
                 args.api_image = args.api_image or api_image
                 args.ui_image = args.ui_image or ui_image
+            if args.action == "install":
+                install(root, args.api_image, args.ui_image, args.ui_path)
+                print("Modern UI installation complete.")
+                return 0
             if args.action == "update":
-                update(root, args.api_image, args.ui_image)
+                update(root, args.api_image, args.ui_image, None if args.keep_images else release_pair())
                 print("Modern UI update complete.")
                 return 0
             operation = update_images if args.action == "update-images" else configure
