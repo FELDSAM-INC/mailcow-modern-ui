@@ -679,7 +679,7 @@ services:
         api, ui = "example.invalid/api@sha256:" + "a" * 64, "example.invalid/ui@sha256:" + "b" * 64
         calls, run, compose = self.offline()
         with run, compose, patch("sys.stderr", new_callable=io.StringIO):
-            manage.install(self.root, api, ui, "/")
+            manage.install(self.root, None, None, (api, ui), "/")
             self.assertEqual(calls, [
                 ("pull", api),
                 ("pull", ui),
@@ -697,17 +697,25 @@ services:
             key = (self.root / "modern-ui/secrets.env").read_bytes()
             del calls[:]
             # A second run keeps the key and the chosen path, and changes no route.
-            manage.install(self.root, api, ui)
+            manage.install(self.root, None, None, (api, ui))
             self.assertEqual([call[0] for call in calls], ["pull", "pull", "up", "restart"])
             self.assertEqual((self.root / "modern-ui/secrets.env").read_bytes(), key)
             self.assertEqual(manage.ui_path(self.root), "/")
+            # Run on an existing installation, it follows a newer release like an update does
+            # and keeps an image tag the operator chose.
+            newer = ("example.invalid/api@sha256:" + "c" * 64, "example.invalid/ui@sha256:" + "d" * 64)
+            manage.configure(self.root, api, "example.invalid/ui:latest")
+            manage.install(self.root, None, None, newer)
+            self.assertEqual(self.images(), [newer[0], "example.invalid/ui:latest"])
+            manage.install(self.root, None, ui, newer)
+            self.assertEqual(self.images(), [newer[0], ui])
 
     def test_install_refuses_an_old_schema_before_pulling(self):
         compose_file = self.root / "docker-compose.yml"
         compose_file.write_text(compose_file.read_text().replace("02112026_1600", "18082026_1200"))
         calls, run, compose = self.offline()
         with run, compose, self.assertRaises(manage.InstallError):
-            manage.install(self.root, "example.invalid/api:new", "example.invalid/ui:new")
+            manage.install(self.root, None, None, ("example.invalid/api:new", "example.invalid/ui:new"))
         self.assertEqual(calls, [])
         self.assertFalse((self.root / "modern-ui").exists())
 

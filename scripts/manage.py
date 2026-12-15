@@ -674,11 +674,21 @@ def wait_ready(root):
     compose(root, "up", "-d", "--no-deps", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "180", *SERVICES)
 
 
-def install(root, api_image, ui_image, ui_path=None):
-    """Every step of a new managed installation; safe to run again after a failure."""
+def followed(configured, release):
+    """Images after an update: one pinned by digest, as the installer pins it, moves to the
+    release's image; a tag the operator chose stays and is pulled again."""
+    return [pinned if "@sha256:" in image else image for image, pinned in zip(configured, release)]
+
+
+def install(root, api_image, ui_image, release, ui_path=None):
+    """Every step of a new managed installation. Run again, it completes or refreshes the
+    installation and keeps an image tag the operator chose since."""
     preflight(root)
-    require_supported_schema(compose_model(root))
-    images = [image_reference(ref) for ref in (api_image, ui_image)]
+    model = compose_model(root)
+    require_supported_schema(model)
+    configured = [model["services"].get(name, {}).get("image") for name in SERVICES]
+    defaults = followed(configured, release) if all(configured) and owned(root) else release
+    images = [image_reference(ref) for ref in (api_image or defaults[0], ui_image or defaults[1])]
     start(root, images)
     configure(root, *images)
     wait_ready(root)
@@ -696,11 +706,8 @@ def update(root, api_image, ui_image, release=None):
     current = [model["services"].get(name, {}).get("image") for name in SERVICES]
     if not all(current):
         raise InstallError("Both Modern UI services must already be configured. Use the install guide for a new host.")
-    followed = [
-        pinned if release and "@sha256:" in configured else configured
-        for configured, pinned in zip(current, release or current)
-    ]
-    images = [image_reference(ref) for ref in (api_image or followed[0], ui_image or followed[1])]
+    defaults = followed(current, release) if release else current
+    images = [image_reference(ref) for ref in (api_image or defaults[0], ui_image or defaults[1])]
     managed = owned(root)
     start(root, images)
     if managed:
@@ -758,15 +765,15 @@ def main():
         if args.action == "ui-path":
             print(ui_path(root) or "inactive")
             return 0
-        if args.action in ("install", "configure", "update", "update-images"):
+        if args.action == "install":
+            install(root, args.api_image, args.ui_image, release_pair(), args.ui_path)
+            print("Modern UI installation complete.")
+            return 0
+        if args.action in ("configure", "update", "update-images"):
             if args.release_images or (args.action != "update" and (args.api_image is None or args.ui_image is None)):
                 api_image, ui_image = release_pair()
                 args.api_image = args.api_image or api_image
                 args.ui_image = args.ui_image or ui_image
-            if args.action == "install":
-                install(root, args.api_image, args.ui_image, args.ui_path)
-                print("Modern UI installation complete.")
-                return 0
             if args.action == "update":
                 update(root, args.api_image, args.ui_image, None if args.keep_images else release_pair())
                 print("Modern UI update complete.")
