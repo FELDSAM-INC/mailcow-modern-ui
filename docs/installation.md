@@ -3,7 +3,7 @@
 Run these commands on an **existing mailcow server**, as root or with `sudo`.
 Use one block at a time and stop if it fails.
 
-Upgrade mailcow to the latest 2026-11 patch before installing version 1.0.0.
+Upgrade mailcow to the latest 2026-11 patch before installing version 1.0.1.
 The required database schema is `02112026_1600`. [Compatibility and schema history](compatibility.md).
 
 You also need a working HTTPS certificate,
@@ -17,7 +17,7 @@ update mode below. Preview 5 and earlier require Python **3.9+**.
 ## 1. Download
 
 ```bash
-git clone --branch v1.0.0 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui
+git clone --branch v1.0.1 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git /opt/mailcow-modern-ui
 ```
 
 ## 2. Set your mailcow directory
@@ -37,8 +37,8 @@ python3 /opt/mailcow-modern-ui/scripts/manage.py configure --mailcow-dir "$MAILC
 
 The default image pair is pinned in [this release's manifest](../deploy/release.json).
 Re-running these commands installs the same UI and API builds.
-The same builds are publicly available as `ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.0`
-and `ghcr.io/feldsam-inc/mailcowui-ng:1.0.0`; the installer uses their fixed digests.
+The same builds are publicly available as `ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.1`
+and `ghcr.io/feldsam-inc/mailcowui-ng:1.0.1`; the installer uses their fixed digests.
 
 This adds a managed `include` to `docker-compose.override.yml`, preserves other
 services and comments, generates the application key once, and validates Compose.
@@ -175,7 +175,7 @@ whose two services have ordinary block-style definitions and literal image refer
 in `docker-compose.override.yml`. Use the installer from Preview 6 or newer:
 
 ```bash
-python3 /opt/mailcow-modern-ui/scripts/manage.py update-images --mailcow-dir "$MAILCOW_DIR" --api-image ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.0 --ui-image ghcr.io/feldsam-inc/mailcowui-ng:1.0.0
+python3 /opt/mailcow-modern-ui/scripts/manage.py update-images --mailcow-dir "$MAILCOW_DIR" --api-image ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.1 --ui-image ghcr.io/feldsam-inc/mailcowui-ng:1.0.1
 ```
 
 Use published version tags or digests instead of `latest` to pin a fixed pair. This

@@ -39,7 +39,7 @@ lists the versions. Check the release notes and schema requirements first.
 Set the release tag. The updater exists since `v1.0.0`:
 
 ```bash
-MODERN_UI_RELEASE=v1.0.0
+MODERN_UI_RELEASE=v1.0.1
 ```
 
 Move the checkout you installed from to that tag. A checkout that is still on a

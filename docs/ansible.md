@@ -15,7 +15,7 @@ The target Python version must also be supported by that Ansible release.
 ## 1. Download
 
 ```bash
-git clone --branch v1.0.0 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git
+git clone --branch v1.0.1 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git
 ```
 
 ```bash
@@ -103,8 +103,8 @@ that host's inventory entry:
 
 ```yaml
 modern_ui_existing_installation: true
-modern_ui_api_image: ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.0
-modern_ui_web_image: ghcr.io/feldsam-inc/mailcowui-ng:1.0.0
+modern_ui_api_image: ghcr.io/feldsam-inc/mailcow-rest-v2:1.0.1
+modern_ui_web_image: ghcr.io/feldsam-inc/mailcowui-ng:1.0.1
 ```
 
 Use published version tags or digests for fixed builds. The playbook changes only the
