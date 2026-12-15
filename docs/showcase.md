@@ -1,31 +1,42 @@
-# Maintaining the showcase
+# Maintaining the project site
 
-`index.html`, `showcase.css`, and `showcase.js` are the browser gallery. All screenshots
-are local files in `screenshots/`, with capture dates, routes, and source revision in
-`screenshots/capture-manifest.json`. The current images use sample data from UI revision
-`3c0ea10d`, captured on 25 October 2026; they are not freshly captured on every release.
+`index.html`, `showcase.css`, and `showcase.js` are the project site: the install
+command, the latest release with its update command, the earlier releases and the
+screenshot tour. It is published at
+[feldsam-inc.github.io/mailcow-modern-ui](https://feldsam-inc.github.io/mailcow-modern-ui/).
+You can also open `index.html` locally or serve this directory with any static web
+server. The site has no analytics, external fonts, or third-party JavaScript.
 
-Share the [GitHub Pages gallery](https://feldsam-inc.github.io/mailcow-modern-ui/).
-You can also open `index.html` locally or serve this directory using any static web server.
-The gallery has no analytics, external fonts, or third-party JavaScript.
-It includes 28 screenshots (14 views in two themes), an Install menu for the manual and
-Ansible guides, and links to REST API v2. The theme switcher stays fixed in the corner
-while scrolling. The page explains where administrators save installation colours:
-**System configuration → Options → Customize**. The Customize screenshots are captured
-after saving the palette, so navigation, tabs, and previews show the same primary colour.
+## For each release
 
+Update `index.html` in the commit that prepares the release:
 
-## Offline download
-
-Regenerate the single-file version after changing the page, styles, script, or images:
+1. The version and date in the line above the headline (`Version X.Y.Z · date`).
+2. The **Latest release** panel: version, date, the summary sentence and the link to
+   the release notes.
+3. The **Releases** list: add the release that was the latest until now as its first
+   entry, with its date and one or two sentences. Keep about five entries.
+4. The install command. After setting `RELEASE` in `install.sh`, change the version in
+   the command's address by hand and run the helper, which writes the installer's
+   checksum into the site, the README, the installation guide and the release notes:
 
 ```bash
-python3 scripts/package-showcase.py
+python3 scripts/installer-checksum.py --write
 ```
 
-Commit `docs/mailcow-modern-ui-showcase.html` alongside those changes. It embeds all
-screenshots, CSS, and JavaScript, so the visual tour also works without internet access.
-Installation and source links still need a connection.
+`tests/test_scripts.py` fails when the site names another version than
+`deploy/release.json`, misses a stable release, or quotes another checksum or address
+than the installer's.
+
+## Screenshots
+
+All screenshots are local files in `screenshots/`, with capture dates, routes, and
+source revision in `screenshots/capture-manifest.json`. The current images use sample
+data from UI revision `3c0ea10d`, captured on 25 October 2026; they are not freshly
+captured on every release. The tour has 28 screenshots (14 views in two themes). The
+theme switcher stays fixed in the corner while scrolling. The Customize screenshots are
+captured after saving the palette, so navigation, tabs, and previews show the same
+primary colour.
 
 ## GitHub Pages
 
@@ -36,27 +47,25 @@ Enable publishing once in this repository's
 2. Select branch **main** and directory **/docs**.
 3. Click **Save** and wait for GitHub's Pages deployment to finish.
 
-The public gallery URL is:
+The public URL is:
 
 `https://feldsam-inc.github.io/mailcow-modern-ui/`
 
 Future pushes to `main` publish this directory automatically. The `.nojekyll` file
-keeps the gallery as plain static HTML; no application build, deployment secret, or
+keeps the site as plain static HTML; no application build, deployment secret, or
 custom Actions workflow is needed. The URL returns 404 until Pages is enabled and its
 first deployment completes.
 
-Use the Pages URL when sharing the tour. GitHub's repository file viewer and raw-file
-URLs are for source/downloads and can show the HTML as text. The hosted gallery renders
-in the browser and its download buttons save the offline file as
-`mailcow-modern-ui-showcase.html` from the same site.
+Use the Pages URL when sharing the site. GitHub's repository file viewer and raw-file
+URLs show the HTML as text.
 
 ## Refresh screenshots
 
 Capture against the UI project's mock-data setup using its
 [`scripts/showcase/capture.mjs`](https://github.com/FELDSAM-INC/mailcowui-ng/blob/main/scripts/showcase/capture.mjs).
 Copy the resulting images and manifest into this repository, review them for real personal
-data or credentials, update the visible capture date/revision in the README and gallery,
-and regenerate the offline download. Preserve sample data labels.
+data or credentials, and update the visible capture date/revision in the README and on
+the site. Preserve sample data labels.
 
 For the Customize pair, start from the UI's `brand-colours-none` mock scenario. Open
 **System configuration → Options → Customize → Colours**, edit the palette to light

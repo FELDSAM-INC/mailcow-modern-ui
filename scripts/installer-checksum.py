@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Print the SHA-256 of install.sh, or write it into the documents that quote it.
 
-The installation guide, the README and the release notes tell readers to check the
-downloaded installer against this value. Run with --write after changing install.sh,
+The installation guide, the README, the release notes and the project site tell readers
+to check the downloaded installer against this value. Run with --write after changing install.sh,
 which includes setting its RELEASE for a new version.
 """
 
@@ -22,7 +22,7 @@ def main():
         print(digest)
         return 0
     version = json.loads((SOURCE / "deploy/release.json").read_text())["version"]
-    for document in ("README.md", "docs/installation.md", "docs/releases/" + version + ".md"):
+    for document in ("README.md", "docs/installation.md", "docs/index.html", "docs/releases/" + version + ".md"):
         path = SOURCE / document
         text = path.read_text()
         updated, count = QUOTED.subn(digest, text)

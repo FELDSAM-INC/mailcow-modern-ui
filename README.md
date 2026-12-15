@@ -8,7 +8,7 @@ is the current release. See its [release notes](docs/releases/1.1.0.md)
 for the fixed component builds, requirements, and validation scope.
 
 **[Install](docs/installation.md) · [Install with Ansible](docs/ansible.md) ·
-[Update or uninstall](docs/maintenance.md) · [View the screenshot tour](https://feldsam-inc.github.io/mailcow-modern-ui/)**
+[Update or uninstall](docs/maintenance.md) · [Project site and screenshot tour](https://feldsam-inc.github.io/mailcow-modern-ui/)**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/mailboxes-dark.jpg">
@@ -30,9 +30,8 @@ for the fixed component builds, requirements, and validation scope.
 
 Screenshots use sample data, captured on **25 October 2026** from UI revision
 `3c0ea10d`. They illustrate that preview; newer builds may look different.
-The [full gallery](https://feldsam-inc.github.io/mailcow-modern-ui/) opens directly in your
-browser and includes both themes. Use its **Download this showcase** button for an
-offline `.html` copy.
+The [project site](https://feldsam-inc.github.io/mailcow-modern-ui/) has the full gallery in
+both themes, the install command and what each release brought.
 
 Version 1.1.0 adds an installer that you download and run, an update command that
 moves to the newest release by itself, and a command that moves the Modern UI between
@@ -106,7 +105,7 @@ image override.
 | --- | --- | --- |
 | Web interface | [mailcowui-ng](https://github.com/FELDSAM-INC/mailcowui-ng) | `ghcr.io/feldsam-inc/mailcowui-ng` |
 | REST API | [mailcow-rest-v2](https://github.com/FELDSAM-INC/mailcow-rest-v2) | `ghcr.io/feldsam-inc/mailcow-rest-v2` |
-| Showcase and deployment | This repository | Uses the two images above |
+| Project site and deployment | This repository | Uses the two images above |
 
 Application development stays in the component repositories. This repository owns
 the installation guide, Ansible playbook, shared deployment configuration, and screenshots.
@@ -129,8 +128,8 @@ python3 -m unittest discover -s tests -v
 ansible-playbook -i ansible/inventory.example.yml ansible/install.yml --syntax-check
 ```
 
-The [gallery maintenance guide](docs/showcase.md) explains screenshot provenance,
-offline packaging, and GitHub Pages hosting.
+The [site maintenance guide](docs/showcase.md) explains what to update for a release,
+screenshot provenance, and GitHub Pages hosting.
 
 The separate routing integration check starts disposable Docker containers using the
 mailcow `2026-11` nginx templates. It needs Jinja2 (also installed with Ansible):

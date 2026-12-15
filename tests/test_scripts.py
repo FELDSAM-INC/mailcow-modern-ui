@@ -493,13 +493,27 @@ class ConsistencyTests(unittest.TestCase):
     def test_the_documented_checksum_and_address_are_those_of_the_installer(self):
         digest = hashlib.sha256((SOURCE / "install.sh").read_bytes()).hexdigest()
         address = "https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/download/{}/install.sh".format(release_of_installer())
-        documents = [SOURCE / "README.md", SOURCE / "docs/installation.md"]
+        documents = [SOURCE / "README.md", SOURCE / "docs/installation.md", SOURCE / "docs/index.html"]
         documents.append(SOURCE / "docs/releases" / (release_of_installer()[1:] + ".md"))
         for document in documents:
             text = document.read_text()
             with self.subTest(document=document.name):
                 self.assertIn(address, text)
                 self.assertEqual(set(re.findall(r"\b[0-9a-f]{64}\b(?=  install-modern-ui\.sh)", text)), {digest})
+
+    def test_the_project_site_names_the_current_release_and_lists_the_earlier_ones(self):
+        site = (SOURCE / "docs/index.html").read_text()
+        version = json.loads((SOURCE / "deploy/release.json").read_text())["version"]
+        releases = "https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v"
+        self.assertIn("Version " + version, site)
+        self.assertIn('<h2 id="latest-title">' + version + "</h2>", site)
+        self.assertIn(releases + version + '">Release notes</a>', site)
+        # Every stable release has its entry; a new release moves the previous one into the list.
+        for notes in (SOURCE / "docs/releases").glob("[1-9]*.md"):
+            with self.subTest(release=notes.stem):
+                self.assertIn(releases + notes.stem + '"', site)
+        # The page no longer offers a copy of itself for download.
+        self.assertNotIn("download=", site)
 
     def test_update_and_switch_find_their_directories_the_same_way(self):
         def shared(name):

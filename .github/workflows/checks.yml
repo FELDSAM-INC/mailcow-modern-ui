@@ -36,10 +36,6 @@ jobs:
         run: sudo -n .venv/bin/python scripts/test-ansible.py
       - name: Verify mailcow routes and internal listeners with nginx
         run: .venv/bin/python scripts/test-nginx.py --upstream 2026-11
-      - name: Check the offline showcase is current
-        run: |
-          python3 scripts/package-showcase.py
-          git diff --exit-code --quiet -- docs/mailcow-modern-ui-showcase.html
 
   release:
     name: Publish verified release
@@ -58,9 +54,9 @@ jobs:
       - name: Prepare release assets
         run: |
           mkdir release-assets
-          cp deploy/release.json docs/mailcow-modern-ui-showcase.html install.sh release-assets/
+          cp deploy/release.json install.sh release-assets/
           cd release-assets
-          sha256sum release.json mailcow-modern-ui-showcase.html install.sh > SHA256SUMS
+          sha256sum release.json install.sh > SHA256SUMS
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

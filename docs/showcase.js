@@ -1,4 +1,4 @@
-// No requests, analytics, or dependencies: the same tour works as a local HTML file.
+// No requests, analytics, or dependencies: the page also works as a local file.
 const root = document.documentElement
 const themeButtons = document.querySelectorAll('[data-set-theme]')
 const dialog = document.querySelector('#image-viewer')
@@ -33,15 +33,62 @@ themeButtons.forEach((button) => {
   button.addEventListener('click', () => setTheme(button.dataset.setTheme))
 })
 
-const installMenu = document.querySelector('.install-menu')
+const docsMenu = document.querySelector('.docs-menu')
 document.addEventListener('click', (event) => {
-  if (!installMenu.contains(event.target)) installMenu.open = false
+  if (!docsMenu.contains(event.target)) docsMenu.open = false
 })
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && installMenu.open) {
-    installMenu.open = false
-    installMenu.querySelector('summary').focus()
+  if (event.key === 'Escape' && docsMenu.open) {
+    docsMenu.open = false
+    docsMenu.querySelector('summary').focus()
   }
+})
+
+// Copy buttons of the command boxes.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // No clipboard permission, or a page opened from a file: use the selection instead.
+    const field = document.createElement('textarea')
+    field.value = text
+    field.setAttribute('readonly', '')
+    field.style.position = 'fixed'
+    field.style.opacity = '0'
+    document.body.append(field)
+    field.select()
+    let copied = false
+    try {
+      copied = document.execCommand('copy')
+    } catch {
+      copied = false
+    }
+    field.remove()
+    return copied
+  }
+}
+// Announces the result to screen readers; the button's own label changes for everyone else.
+const copyStatus = document.createElement('p')
+copyStatus.className = 'visually-hidden'
+copyStatus.setAttribute('role', 'status')
+document.body.append(copyStatus)
+document.querySelectorAll('[data-copy]').forEach((button) => {
+  let reset = 0
+  button.addEventListener('click', async () => {
+    const command = button.closest('.command').querySelector('code').textContent
+    const copied = await copyText(command)
+    button.textContent = copied ? 'Copied' : 'Select it'
+    button.toggleAttribute('data-copied', copied)
+    copyStatus.textContent = copied
+      ? 'The command was copied.'
+      : 'The command could not be copied. Select it instead.'
+    window.clearTimeout(reset)
+    reset = window.setTimeout(() => {
+      button.textContent = 'Copy'
+      button.removeAttribute('data-copied')
+    }, 2000)
+  })
 })
 
 document.querySelectorAll('.screenshot').forEach((button) => {
@@ -88,27 +135,3 @@ imageWrap.addEventListener('keydown', (event) => {
     toggleImageSize()
   }
 })
-
-// Saving an offline copy again preserves its embedded assets and selected theme.
-if (root.dataset.standalone === 'true') {
-  document.querySelectorAll('[data-download]').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      event.preventDefault()
-      const snapshot = document.documentElement.cloneNode(true)
-      snapshot.querySelector('#image-viewer').removeAttribute('open')
-      snapshot.querySelector('body').classList.remove('viewer-open')
-      snapshot.querySelector('#viewer-image').removeAttribute('src')
-      const blob = new window.Blob(['<!doctype html>\n', snapshot.outerHTML], {
-        type: 'text/html;charset=utf-8',
-      })
-      const url = window.URL.createObjectURL(blob)
-      const download = document.createElement('a')
-      download.href = url
-      download.download = 'mailcow-modern-ui-showcase.html'
-      document.body.append(download)
-      download.click()
-      download.remove()
-      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000)
-    })
-  })
-}

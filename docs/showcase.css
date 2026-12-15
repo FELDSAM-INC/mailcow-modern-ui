@@ -1,4 +1,4 @@
-/* Shared by the public tour and the downloadable HTML. */
+/* The project site: start block, releases and the screenshot tour. */
 :root {
   color-scheme: light;
   --background: #f6f8fa;
@@ -70,6 +70,14 @@ a:focus-visible,
 }
 [hidden] {
   display: none !important;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 [data-theme='light'] [data-theme-image='dark'],
 [data-theme='dark'] [data-theme-image='light'] {
@@ -155,17 +163,17 @@ h3 {
 .text-link:hover {
   color: var(--green);
 }
-.install-menu { position: relative; }
-.install-menu summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; color: var(--muted); }
-.install-menu summary svg { display: block; width: 1em; height: 1em; flex: none; }
-.install-menu summary::-webkit-details-marker { display: none; }
-.install-menu summary:hover, .install-menu[open] summary { color: var(--green); }
-.install-menu summary:focus-visible { outline: 3px solid var(--green); outline-offset: 5px; }
-.install-options { position: absolute; z-index: 10; right: 0; top: calc(100% + 16px); width: min(280px, 85vw); padding: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
-.install-options a { display: grid; gap: 4px; padding: 14px; border-radius: 9px; }
-.install-options a:hover { background: var(--hover); }
-.install-options strong { color: var(--text); font-size: 14px; }
-.install-options span { font-size: 12px; line-height: 1.5; }
+.docs-menu { position: relative; }
+.docs-menu summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; color: var(--muted); }
+.docs-menu summary svg { display: block; width: 1em; height: 1em; flex: none; }
+.docs-menu summary::-webkit-details-marker { display: none; }
+.docs-menu summary:hover, .docs-menu[open] summary { color: var(--green); }
+.docs-menu summary:focus-visible { outline: 3px solid var(--green); outline-offset: 5px; }
+.docs-options { position: absolute; z-index: 10; right: 0; top: calc(100% + 16px); width: min(280px, 85vw); padding: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+.docs-options a { display: grid; gap: 4px; padding: 14px; border-radius: 9px; }
+.docs-options a:hover { background: var(--hover); }
+.docs-options strong { color: var(--text); font-size: 14px; }
+.docs-options span { font-size: 12px; line-height: 1.5; }
 .api-section { border-top: 1px solid var(--border); }
 .api-details { max-width: 760px; }
 .api-details code { overflow-wrap: anywhere; }
@@ -462,6 +470,225 @@ h1 span {
   font-size: 12px;
   color: var(--muted);
 }
+/* Start block: the install commands beside the latest release. */
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding-bottom: 72px;
+}
+.panel {
+  min-width: 0;
+  padding: 36px;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--green);
+  border-radius: 12px;
+  background: var(--surface);
+  scroll-margin-top: 32px;
+}
+.panel.latest {
+  border-top-color: var(--brand);
+}
+.panel h2 {
+  margin-top: 14px;
+  font-size: 30px;
+  font-weight: 600;
+}
+.panel.latest h2 {
+  font-size: 54px;
+  letter-spacing: -0.06em;
+}
+.panel code,
+.command code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.92em;
+}
+.panel-text,
+.steps p {
+  color: var(--muted);
+  font-size: 15px;
+}
+.panel-text {
+  margin-top: 14px;
+}
+.release-date {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.steps {
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 22px;
+}
+.steps li {
+  counter-increment: step;
+  min-width: 0;
+}
+.steps p::before {
+  content: counter(step) '.';
+  margin-right: 8px;
+  color: var(--text);
+  font-weight: 650;
+}
+.command {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+.command pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-block: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.copy-button {
+  flex: none;
+  min-width: 68px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.copy-button:hover {
+  background: var(--hover);
+}
+.copy-button:focus-visible {
+  outline-offset: 2px;
+}
+.copy-button[data-copied] {
+  border-color: var(--green);
+  color: var(--green);
+}
+.command-label {
+  margin-top: 26px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.panel-note {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.panel-note .text-link {
+  margin: 0;
+  font-size: inherit;
+}
+.panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 24px;
+}
+.panel-links .text-link {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.badge {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.eyebrow .badge {
+  border-color: var(--green);
+  color: var(--green);
+}
+.badge.security {
+  border-color: var(--brand);
+  color: var(--text);
+}
+
+/* Earlier releases. */
+.releases-section {
+  border-top: 1px solid var(--border);
+}
+.release-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+.release-list li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 24px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--border);
+}
+.release-list time {
+  padding-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.release-list h3 {
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.release-list h3 a {
+  text-decoration: none;
+}
+.release-list h3 a:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+.release-list p {
+  max-width: 760px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.release-more .text-link {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.docs-links {
+  display: grid;
+  gap: 4px;
+  min-width: 250px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.docs-links a {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.docs-links a:hover {
+  background: var(--hover);
+  color: var(--green);
+}
 .share-section {
   padding: 80px 0 44px;
 }
@@ -486,16 +713,6 @@ h1 span {
   font-size: 15px;
   color: var(--muted);
   margin-top: 18px;
-}
-.share-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.download-note {
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 10px;
 }
 .text-link {
   color: var(--text);
@@ -638,6 +855,9 @@ dialog::backdrop {
     padding: 32px;
     gap: 32px;
   }
+  .start {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .card-copy {
     padding: 22px;
   }
@@ -770,8 +990,35 @@ dialog::backdrop {
   .share-panel h2 {
     font-size: 33px;
   }
-  .share-actions {
-    align-items: flex-start;
+  .start {
+    padding-bottom: 48px;
+  }
+  .panel {
+    padding: 26px 22px;
+  }
+  .panel h2 {
+    font-size: 26px;
+  }
+  .panel.latest h2 {
+    font-size: 44px;
+  }
+  .command {
+    padding: 10px 10px 10px 12px;
+  }
+  .command.long {
+    flex-direction: column;
+    padding: 12px;
+  }
+  .command.long .copy-button {
+    align-self: flex-end;
+  }
+  .release-list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 22px 0;
+  }
+  .docs-links {
+    min-width: 0;
   }
   .preview-disclaimer {
     text-align: left;
