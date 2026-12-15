@@ -24,9 +24,10 @@ Update `index.html` in the commit that prepares the release:
 python3 scripts/installer-checksum.py --write
 ```
 
-`tests/test_scripts.py` fails when the site names another version than
-`deploy/release.json`, misses a stable release, or quotes another checksum or address
-than the installer's.
+Change the **Latest stable release** line of the README as well.
+`tests/test_scripts.py` fails when the site or the README names another version than
+`deploy/release.json`, when the site misses a stable release, or when it quotes another
+checksum or address than the installer's.
 
 ## Screenshots
 

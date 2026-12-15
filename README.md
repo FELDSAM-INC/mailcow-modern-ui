@@ -1,27 +1,32 @@
 # mailcow Modern UI
 
-A modern web interface for mailcow, with compact desktop tables, mobile layouts,
-light and dark themes, and a shared design across administration and account settings.
+**A clearer view of your mail server.**
 
-**[mailcow Modern UI 1.1.0 — v1.1.0](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v1.1.0)**
-is the current release. See its [release notes](docs/releases/1.1.0.md)
-for the fixed component builds, requirements, and validation scope.
+A modern, open-source administration and account-management interface for [mailcow: dockerized](https://github.com/mailcow/mailcow-dockerized), powered by a separate REST API v2.
 
-**[Install](docs/installation.md) · [Install with Ansible](docs/ansible.md) ·
-[Update or uninstall](docs/maintenance.md) · [Project site and screenshot tour](https://feldsam-inc.github.io/mailcow-modern-ui/)**
+Manage domains, mailboxes, aliases, mail queues, quarantine, system monitoring, and account security through a consistent, responsive interface with light and dark themes.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/mailboxes-dark.jpg">
   <img src="docs/screenshots/mailboxes-light.jpg" alt="Mailbox management in mailcow Modern UI, showing sample accounts and quotas">
 </picture>
 
-## What you get
+### Why mailcow Modern UI?
 
-- **Email administration:** domains, mailboxes, aliases, resources, filters, sync jobs, and routing.
-- **Operations:** quarantine, queue management, containers, logs, and audit history.
-- **Account access:** administrator, domain administrator, and mailbox user views; password reset, two-factor authentication, and passkeys.
-- **Consistent controls:** search, filters, column selection, row actions, and expandable details.
-- **Your branding:** configurable logos and colours in **System configuration → Options → Customize**, with light and dark themes. [See Customize in the tour](https://feldsam-inc.github.io/mailcow-modern-ui/#customize).
+- **Modern experience** — Clean navigation, compact desktop tables, mobile-friendly layouts, and customizable branding.
+- **Complete administration** — Domain and mailbox management, mail delivery tools, system monitoring, and more.
+- **Account self-service** — Password management, two-factor authentication, passkeys, and application passwords.
+- **Install alongside mailcow** — Run at `/ng/` while keeping the classic interface available.
+- **REST API v2** — OpenAPI 3.1, role-based access, and API keys for automation.
+- **Easy deployment** — Docker images for AMD64 and ARM64, a guided installer, one-command updates, and Ansible support.
+
+**Latest stable release:** [v1.1.0](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v1.1.0)
+
+**Compatibility:** mailcow 2026-11 with the supported November database schema. [Details](docs/compatibility.md)
+
+[Website & Screenshots](https://feldsam-inc.github.io/mailcow-modern-ui/) · [Installation](docs/installation.md) · [Releases](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases) · [Report an Issue](https://github.com/FELDSAM-INC/mailcow-modern-ui/issues)
+
+> **Community project:** Independently developed and maintained. Not an official mailcow release.
 
 <p>
   <img src="docs/screenshots/mobile-mailboxes-light.jpg" width="240" alt="Mailbox management on mobile">
@@ -29,25 +34,9 @@ for the fixed component builds, requirements, and validation scope.
 </p>
 
 Screenshots use sample data, captured on **25 October 2026** from UI revision
-`3c0ea10d`. They illustrate that preview; newer builds may look different.
-The [project site](https://feldsam-inc.github.io/mailcow-modern-ui/) has the full gallery in
-both themes, the install command and what each release brought.
-
-Version 1.1.0 adds an installer that you download and run, an update command that
-moves to the newest release by itself, and a command that moves the Modern UI between
-`/ng/` and `/`.
-
-Version 1.0.1 shows the spam score and the filter's action of a quarantined message
-first and folds the filter's symbols into "Score details". It also fixes pages that
-jumped to their end on the first click.
-
-Version 1.0.0 opens the release and delete links of quarantine notification emails on a
-confirmation page, so that opening a link no longer changes anything by itself. It adds
-sync source presets for Czech and Slovak providers, opens SOGo on behalf of eligible
-mailboxes, and ships update commands for existing installations. Both images include
-dependency and security updates.
-
-Version 1.1.0 requires mailcow 2026-11 and its November database schema. [Compatibility details](docs/compatibility.md).
+`3c0ea10d`; newer builds may look different. The
+[website](https://feldsam-inc.github.io/mailcow-modern-ui/) has the full gallery in both
+themes, the install command and what each release brought.
 
 ## Installation
 
@@ -57,8 +46,6 @@ The installer checks the mailcow Compose schema declaration and the API checks t
 before starting. Versions `2026-11`, `2026-11a` and `2026-11b` declare schema `02112026_1600`.
 
 [Compatibility and schema history](docs/compatibility.md) · [November features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v1.1.0/docs/mailcow-2026-11.md)
-
-This is a community project, maintained independently of the mailcow project.
 
 On the mailcow server, as root, download the installer, check it and make it executable:
 

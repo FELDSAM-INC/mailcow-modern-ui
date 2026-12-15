@@ -515,6 +515,11 @@ class ConsistencyTests(unittest.TestCase):
         # The page no longer offers a copy of itself for download.
         self.assertNotIn("download=", site)
 
+    def test_the_readme_names_the_current_release(self):
+        version = json.loads((SOURCE / "deploy/release.json").read_text())["version"]
+        link = "[v{0}](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v{0})".format(version)
+        self.assertIn("**Latest stable release:** " + link, (SOURCE / "README.md").read_text())
+
     def test_update_and_switch_find_their_directories_the_same_way(self):
         def shared(name):
             text = (SOURCE / name).read_text()
