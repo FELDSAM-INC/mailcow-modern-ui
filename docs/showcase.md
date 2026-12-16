@@ -46,6 +46,19 @@ command that people run as root, so it runs no code that someone outside this re
 can change. The only request to another site is the event sent to
 `https://plausible.io/api/event`.
 
+Each **Copy** button also sends an event when it is selected. Its name is the button's
+`plausible-event-name=…` class, with `+` for a space:
+
+| Button | Event |
+| --- | --- |
+| The install command | `Copy install command` |
+| `./install-modern-ui.sh` | `Copy installer run command` |
+| `./update-modern-ui.sh` | `Copy update command` |
+
+Plausible shows an event only after a goal with the same name exists: in the site's
+settings, open **Goals**, add a goal of the type **Custom event** and enter the name
+exactly as above.
+
 The settings are the arguments of `init()` in `analytics.js`. The switches for outbound
 links, file downloads and form submissions in the Plausible dashboard belong to
 Plausible's own script and have no effect here.
@@ -62,8 +75,8 @@ sha256sum docs/plausible-tracker.js
 
 Write the version here and in `NOTICE.md`, and the checksum in `tests/test_scripts.py`,
 which fails when the file differs from the recorded one, when the page loads a script
-from another site or carries inline code, or when `analytics.js` reports another site
-than the page's address.
+from another site or carries inline code, when `analytics.js` reports another site than
+the page's address, or when a Copy button sends another event than the table above says.
 
 ## Screenshots
 

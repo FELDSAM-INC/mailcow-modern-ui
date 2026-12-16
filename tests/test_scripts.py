@@ -540,6 +540,25 @@ class ConsistencyTests(unittest.TestCase):
         self.assertIn("domain: '{}'".format(host), (SOURCE / "docs/analytics.js").read_text())
         self.assertIn("https://plausible.io/data-policy", site)
 
+    def test_each_copy_button_sends_its_documented_event(self):
+        site = (SOURCE / "docs/index.html").read_text()
+        buttons = re.findall(r"<code>([^<]*)</code></pre><button class=\"([^\"]*)\"[^>]*\bdata-copy\b", site)
+        self.assertEqual(len(buttons), site.count("data-copy"))
+        events = {}
+        for command, classes in buttons:
+            names = [name[len("plausible-event-name="):] for name in classes.split() if name.startswith("plausible-event-name=")]
+            self.assertEqual(len(names), 1, command)
+            events[command.split()[0]] = names[0].replace("+", " ")
+        expected = {
+            "curl": "Copy install command",
+            "./install-modern-ui.sh": "Copy installer run command",
+            "./update-modern-ui.sh": "Copy update command",
+        }
+        self.assertEqual(events, expected)
+        guide = (SOURCE / "docs/showcase.md").read_text()
+        for event in expected.values():
+            self.assertIn("`{}`".format(event), guide)
+
     def test_the_readme_names_the_current_release(self):
         version = json.loads((SOURCE / "deploy/release.json").read_text())["version"]
         link = "[v{0}](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v{0})".format(version)
