@@ -1,4 +1,5 @@
-// No requests, analytics, or dependencies: the page also works as a local file.
+// No requests or dependencies: the page also works as a local file. Visits are counted
+// separately, in analytics.js.
 const root = document.documentElement
 const themeButtons = document.querySelectorAll('[data-set-theme]')
 const dialog = document.querySelector('#image-viewer')

@@ -742,7 +742,8 @@ code {
 }
 .site-footer > div {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 8px 24px;
 }
 .site-footer a {
   color: var(--text);

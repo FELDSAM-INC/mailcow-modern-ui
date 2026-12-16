@@ -515,6 +515,31 @@ class ConsistencyTests(unittest.TestCase):
         # The page no longer offers a copy of itself for download.
         self.assertNotIn("download=", site)
 
+    def test_the_project_site_runs_only_scripts_from_this_repository(self):
+        # The page shows a command that people run as root: no inline code and nothing loaded
+        # from another site, which somebody else could change.
+        site = (SOURCE / "docs/index.html").read_text()
+        scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", site, re.S)
+        self.assertEqual(site.count("<script"), len(scripts))
+        names = []
+        for attributes, body in scripts:
+            self.assertEqual(body.strip(), "")
+            names.append(re.search(r'\bsrc="([^"]*)"', attributes).group(1))
+        self.assertEqual(names, ["showcase.js", "analytics.js"])
+        self.assertNotRegex(site, r'<link\b[^>]*rel="stylesheet"[^>]*href="(?:[a-z]+:)?//')
+        imports = re.findall(r"\bimport\b[^\n]*", (SOURCE / "docs/analytics.js").read_text())
+        self.assertEqual(imports, ["import { init } from './plausible-tracker.js'"])
+        self.assertNotRegex((SOURCE / "docs/plausible-tracker.js").read_text(), r"\bimport\b")
+
+    def test_the_visit_counter_is_the_recorded_tracker_and_reports_the_site_address(self):
+        # plausible.js of the npm package @plausible-analytics/tracker 0.4.7, unchanged.
+        recorded = "0596d54f47f1e0d6af83f932d59fdbc7337f80132daa3d4ad3aaf3c937e8b34c"
+        self.assertEqual(hashlib.sha256((SOURCE / "docs/plausible-tracker.js").read_bytes()).hexdigest(), recorded)
+        site = (SOURCE / "docs/index.html").read_text()
+        host = re.search(r'<link rel="canonical" href="https://([^/"]+)/', site).group(1)
+        self.assertIn("domain: '{}'".format(host), (SOURCE / "docs/analytics.js").read_text())
+        self.assertIn("https://plausible.io/data-policy", site)
+
     def test_the_readme_names_the_current_release(self):
         version = json.loads((SOURCE / "deploy/release.json").read_text())["version"]
         link = "[v{0}](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v{0})".format(version)

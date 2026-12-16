@@ -14,6 +14,11 @@ This repository includes screenshots of those components, not the application's 
 mailcow is the upstream project's name. This community addon is maintained independently;
 the name and screenshots do not imply endorsement by mailcow or TailAdmin.
 
+`docs/plausible-tracker.js` is the unmodified `plausible.js` of
+[@plausible-analytics/tracker](https://www.npmjs.com/package/@plausible-analytics/tracker)
+0.4.7, copyright 2020 Plausible Insights OÜ, distributed under the MIT license in
+`docs/plausible-tracker.LICENSE.md`. The project site uses it to count visits.
+
 `tests/nginx/upstream/2026-09a/` contains unmodified nginx templates from
 [mailcow/mailcow-dockerized tag 2026-09a](https://github.com/mailcow/mailcow-dockerized/tree/2026-09a/data/assets/templates),
 copyright the mailcow contributors, distributed under GPL-3.0. `SHA256SUMS` records
