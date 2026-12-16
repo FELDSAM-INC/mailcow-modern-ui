@@ -525,30 +525,34 @@ class ConsistencyTests(unittest.TestCase):
         for attributes, body in scripts:
             self.assertEqual(body.strip(), "")
             names.append(re.search(r'\bsrc="([^"]*)"', attributes).group(1))
-        self.assertEqual(names, ["showcase.js", "analytics.js"])
+        self.assertEqual(names, ["showcase.js", "umami-tracker.js"])
         self.assertNotRegex(site, r'<link\b[^>]*rel="stylesheet"[^>]*href="(?:[a-z]+:)?//')
-        imports = re.findall(r"\bimport\b[^\n]*", (SOURCE / "docs/analytics.js").read_text())
-        self.assertEqual(imports, ["import { init } from './plausible-tracker.js'"])
-        self.assertNotRegex((SOURCE / "docs/plausible-tracker.js").read_text(), r"\bimport\b")
+        # The tracker adds no script of its own to the page.
+        self.assertNotRegex((SOURCE / "docs/umami-tracker.js").read_text(), r"createElement|\bimport\b")
 
-    def test_the_visit_counter_is_the_recorded_tracker_and_reports_the_site_address(self):
-        # plausible.js of the npm package @plausible-analytics/tracker 0.4.7, unchanged.
-        recorded = "0596d54f47f1e0d6af83f932d59fdbc7337f80132daa3d4ad3aaf3c937e8b34c"
-        self.assertEqual(hashlib.sha256((SOURCE / "docs/plausible-tracker.js").read_bytes()).hexdigest(), recorded)
+    def test_the_visit_counter_is_the_recorded_tracker_and_counts_only_the_published_site(self):
+        # https://cloud.umami.is/script.js as served on 16 December 2026, unchanged.
+        recorded = "417a0b92f86899cb94acadcfabc431f1dbff2cb8d2b131f029580e3fd26713dd"
+        self.assertEqual(hashlib.sha256((SOURCE / "docs/umami-tracker.js").read_bytes()).hexdigest(), recorded)
         site = (SOURCE / "docs/index.html").read_text()
+        tracker = re.search(r'<script src="umami-tracker\.js"([^>]*)>', site).group(1)
         host = re.search(r'<link rel="canonical" href="https://([^/"]+)/', site).group(1)
-        self.assertIn("domain: '{}'".format(host), (SOURCE / "docs/analytics.js").read_text())
-        self.assertIn("https://plausible.io/data-policy", site)
+        self.assertIn(' data-domains="{}"'.format(host), tracker)
+        self.assertRegex(tracker, r' data-website-id="[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"')
+        # A classic script: the tracker reads its settings from the element that loaded it.
+        self.assertIn(" defer", tracker)
+        self.assertNotIn("module", tracker)
+        self.assertIn('<a href="https://umami.is/docs/faq">Visits counted without cookies', site)
 
     def test_each_copy_button_sends_its_documented_event(self):
         site = (SOURCE / "docs/index.html").read_text()
-        buttons = re.findall(r"<code>([^<]*)</code></pre><button class=\"([^\"]*)\"[^>]*\bdata-copy\b", site)
+        buttons = re.findall(r"<code>([^<]*)</code></pre><button\b([^>]*\bdata-copy\b[^>]*)>", site)
         self.assertEqual(len(buttons), site.count("data-copy"))
         events = {}
-        for command, classes in buttons:
-            names = [name[len("plausible-event-name="):] for name in classes.split() if name.startswith("plausible-event-name=")]
+        for command, attributes in buttons:
+            names = re.findall(r'\bdata-umami-event="([^"]*)"', attributes)
             self.assertEqual(len(names), 1, command)
-            events[command.split()[0]] = names[0].replace("+", " ")
+            events[command.split()[0]] = names[0]
         expected = {
             "curl": "Copy install command",
             "./install-modern-ui.sh": "Copy installer run command",

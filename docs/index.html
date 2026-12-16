@@ -16,7 +16,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="showcase.css" />
   <script src="showcase.js" defer></script>
-  <script src="analytics.js" type="module"></script>
+  <script src="umami-tracker.js" defer data-website-id="0810638b-96df-42fc-b418-88719d7980c5" data-domains="feldsam-inc.github.io"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -57,11 +57,11 @@
         <ol class="steps">
           <li>
             <p>As root, download the installer, check it and make it executable.</p>
-            <div class="command long"><pre><code>curl -fsSLo install-modern-ui.sh https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/download/v1.1.0/install.sh &amp;&amp; echo "952f35d8ee0339ffed4b2e61fb5e8def0a0d28c17af9b25b2105a257dbe7e380  install-modern-ui.sh" | sha256sum -c - &amp;&amp; chmod +x install-modern-ui.sh</code></pre><button class="copy-button plausible-event-name=Copy+install+command" type="button" data-copy>Copy</button></div>
+            <div class="command long"><pre><code>curl -fsSLo install-modern-ui.sh https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/download/v1.1.0/install.sh &amp;&amp; echo "952f35d8ee0339ffed4b2e61fb5e8def0a0d28c17af9b25b2105a257dbe7e380  install-modern-ui.sh" | sha256sum -c - &amp;&amp; chmod +x install-modern-ui.sh</code></pre><button class="copy-button" type="button" data-copy data-umami-event="Copy install command">Copy</button></div>
           </li>
           <li>
             <p>Run it. It asks where mailcow is installed and whether the new interface opens at <code>/ng/</code> or at <code>/</code>, then installs and starts everything.</p>
-            <div class="command"><pre><code>./install-modern-ui.sh</code></pre><button class="copy-button plausible-event-name=Copy+installer+run+command" type="button" data-copy>Copy</button></div>
+            <div class="command"><pre><code>./install-modern-ui.sh</code></pre><button class="copy-button" type="button" data-copy data-umami-event="Copy installer run command">Copy</button></div>
           </li>
         </ol>
         <p class="panel-links"><a class="text-link" href="https://github.com/FELDSAM-INC/mailcow-modern-ui/blob/main/docs/installation.md">Installation guide</a><a class="text-link" href="https://github.com/FELDSAM-INC/mailcow-modern-ui/blob/main/docs/installation.md#manual-installation">Step by step</a><a class="text-link" href="https://github.com/FELDSAM-INC/mailcow-modern-ui/blob/main/docs/ansible.md">With Ansible</a></p>
@@ -72,7 +72,7 @@
         <p class="release-date">15 December 2026</p>
         <p class="panel-text">Installing and updating are one command each: an installer you download and run, an update command that moves to the newest release by itself, and a switch between <code>/ng/</code> and <code>/</code>.</p>
         <p class="command-label">Update in your mailcow directory</p>
-        <div class="command"><pre><code>./update-modern-ui.sh</code></pre><button class="copy-button plausible-event-name=Copy+update+command" type="button" data-copy>Copy</button></div>
+        <div class="command"><pre><code>./update-modern-ui.sh</code></pre><button class="copy-button" type="button" data-copy data-umami-event="Copy update command">Copy</button></div>
         <p class="panel-note">Installed before 1.1.0? <a class="text-link" href="https://github.com/FELDSAM-INC/mailcow-modern-ui/blob/main/docs/maintenance.md#from-version-10x-or-a-preview">Move to it once by hand</a>, then this command does the rest.</p>
         <p class="panel-links"><a class="text-link" href="https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v1.1.0">Release notes</a><a class="text-link" href="https://github.com/FELDSAM-INC/mailcow-modern-ui/blob/main/docs/maintenance.md#update">Update guide</a></p>
       </article>
@@ -164,7 +164,7 @@
       <p class="preview-disclaimer">This is a community project, not an official mailcow release. All screenshots use sample data. Captured on 2026-10-25 from build <code>3c0ea10d</code>; features and appearance may continue to change.</p>
     </section>
   </main>
-  <footer class="site-footer wrap"><span>mailcow Modern UI <span class="footer-divider">/</span>A community project for mailcow</span><div><span>Built with TailAdmin Free</span><a href="https://plausible.io/data-policy">Visits counted without cookies <span aria-hidden="true">↗</span></a><a href="https://github.com/FELDSAM-INC/mailcow-modern-ui">View source <span aria-hidden="true">↗</span></a></div></footer>
+  <footer class="site-footer wrap"><span>mailcow Modern UI <span class="footer-divider">/</span>A community project for mailcow</span><div><span>Built with TailAdmin Free</span><a href="https://umami.is/docs/faq">Visits counted without cookies <span aria-hidden="true">↗</span></a><a href="https://github.com/FELDSAM-INC/mailcow-modern-ui">View source <span aria-hidden="true">↗</span></a></div></footer>
   <dialog id="image-viewer" aria-labelledby="viewer-title" aria-describedby="viewer-description">
     <div class="viewer-toolbar"><div><p class="eyebrow">INTERFACE PREVIEW</p><h2 id="viewer-title"></h2></div><button id="close-viewer" type="button" aria-label="Close screenshot viewer">✕</button></div>
     <div class="viewer-image-wrap"><img id="viewer-image" alt="" /></div>

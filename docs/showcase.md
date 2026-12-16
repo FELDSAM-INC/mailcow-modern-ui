@@ -32,22 +32,25 @@ checksum or address than the installer's.
 
 ## Visit statistics
 
-`analytics.js` counts visits with [Plausible](https://plausible.io/): page views, clicks
-on links that leave the site and file downloads, reported for the Plausible site
-`feldsam-inc.github.io`. It sets no cookies and stores nothing in the browser, and the
-footer says so with a link to Plausible's data policy. Nothing is sent when the page is
-served from `localhost`. Opened as a local file, a browser may refuse to load the script
-and print an error to its console; the page works the same.
+The site counts visits with [Umami](https://umami.is/) (Umami Cloud): page views and the
+**Copy** buttons. It sets no cookies and stores nothing in the browser, and the footer
+says so with a link to Umami's answers about the data it collects.
 
-The tracker is `plausible-tracker.js`, an unchanged copy of `plausible.js` from the npm
-package `@plausible-analytics/tracker` 0.4.7 (MIT, license next to it). It is kept in
-this repository instead of loading Plausible's script from plausible.io: the page shows a
-command that people run as root, so it runs no code that someone outside this repository
-can change. The only request to another site is the event sent to
-`https://plausible.io/api/event`.
+The tracker is `umami-tracker.js`, an unchanged copy of
+`https://cloud.umami.is/script.js` as served on 16 December 2026 (MIT, license next to
+it). It is kept in this repository instead of loading the script from Umami: the page
+shows a command that people run as root, so it runs no code that someone outside this
+repository can change. The only request to another site is the event sent to
+`https://gateway.umami.is/api/send`.
 
-Each **Copy** button also sends an event when it is selected. Its name is the button's
-`plausible-event-name=…` class, with `+` for a space:
+The `<script>` element in `index.html` carries the settings:
+
+- `data-website-id` is the site's identifier in Umami. It is public.
+- `data-domains` lists the only host that is counted. A local preview, a fork's Pages
+  site or a copy of the page elsewhere sends nothing.
+
+Each **Copy** button sends an event when it is selected, named by its `data-umami-event`
+attribute. Umami lists them under **Events** without further setup:
 
 | Button | Event |
 | --- | --- |
@@ -55,27 +58,21 @@ Each **Copy** button also sends an event when it is selected. Its name is the bu
 | `./install-modern-ui.sh` | `Copy installer run command` |
 | `./update-modern-ui.sh` | `Copy update command` |
 
-Plausible shows an event only after a goal with the same name exists: in the site's
-settings, open **Goals**, add a goal of the type **Custom event** and enter the name
-exactly as above.
+Page views and these events count towards the event limit of the Umami plan. Links that
+leave the site are not counted.
 
-The settings are the arguments of `init()` in `analytics.js`. The switches for outbound
-links, file downloads and form submissions in the Plausible dashboard belong to
-Plausible's own script and have no effect here.
-
-To move to a newer tracker, replace the file and record its version and checksum:
+If Umami changes what its service accepts, the statistics stop without any visible error
+on the page. To refresh the tracker, read the new script, replace the file and record
+its checksum:
 
 ```bash
-npm pack @plausible-analytics/tracker@X.Y.Z
-tar -xzf plausible-analytics-tracker-X.Y.Z.tgz package/plausible.js package/LICENSE.md
-cp package/plausible.js docs/plausible-tracker.js
-cp package/LICENSE.md docs/plausible-tracker.LICENSE.md
-sha256sum docs/plausible-tracker.js
+curl -fsSLo docs/umami-tracker.js https://cloud.umami.is/script.js
+sha256sum docs/umami-tracker.js
 ```
 
-Write the version here and in `NOTICE.md`, and the checksum in `tests/test_scripts.py`,
+Write the date here and in `NOTICE.md`, and the checksum in `tests/test_scripts.py`,
 which fails when the file differs from the recorded one, when the page loads a script
-from another site or carries inline code, when `analytics.js` reports another site than
+from another site or carries inline code, when the tracker would count another host than
 the page's address, or when a Copy button sends another event than the table above says.
 
 ## Screenshots
