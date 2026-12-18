@@ -1,15 +1,25 @@
 # Compatibility
 
-Version 1.1.1, like versions 1.1.0 and 1.0.x and Community Preview 7, requires mailcow 2026-11 and database schema `02112026_1600`.
-Update upstream mailcow before updating the API and UI. Use the latest upstream patch release.
+Version 1.2.0 requires mailcow 2026-11 or 2026-12, with database schema `02112026_1600` or
+`16122026_1435`. Versions 1.1.x and 1.0.x and Community Preview 7 require mailcow 2026-11 and
+schema `02112026_1600`: update the Modern UI to 1.2.0 before, or together with, mailcow 2026-12.
+Use the latest upstream patch release of either.
 The installer checks the effective `php-fpm-mailcow` Compose environment. The API separately
 checks the running database before migrations and startup.
 
 Upstream [2026-11](https://github.com/mailcow/mailcow-dockerized/blob/2026-11/docker-compose.yml),
 [2026-11a](https://github.com/mailcow/mailcow-dockerized/blob/2026-11a/docker-compose.yml) and
 [2026-11b](https://github.com/mailcow/mailcow-dockerized/blob/2026-11b/docker-compose.yml)
-declare the same database schema. A future schema change needs a validated API release.
+declare the November schema;
+[2026-12](https://github.com/mailcow/mailcow-dockerized/blob/2026-12/docker-compose.yml) and
+[2026-12a](https://github.com/mailcow/mailcow-dockerized/blob/2026-12a/docker-compose.yml)
+declare the December schema. A future schema change needs a validated API release: on a newer
+schema the installer and the API stop and say that the Modern UI must be updated.
 Preview 6 was the last preview supporting the September/October schema.
+
+What mailcow 2026-12 added is offered on mailcow 2026-12 only: the page Services → ACME with its
+settings, and the record for switching the key type in the DNS check. Everything else works the
+same on both releases.
 
 ## Schema history
 
@@ -18,7 +28,8 @@ from each release's `data/web/inc/init_db.inc.php`:
 
 | Release tags | Database schema |
 | --- | --- |
-| `2026-11` | `02112026_1600` (Compose `DB_VERSION`) |
+| `2026-12`, `2026-12a` | `16122026_1435` (Compose `DB_VERSION`) |
+| `2026-11`, `2026-11a`, `2026-11b` | `02112026_1600` (Compose `DB_VERSION`) |
 | `2026-09`, `2026-09a`, `2026-10` | `18082026_1200` |
 | `2026-03` through `2026-07b`, including the intervening patch releases | `19022026_1220` |
 | `2026-01` | `28012026_1000` |
@@ -27,6 +38,10 @@ from each release's `data/web/inc/init_db.inc.php`:
 | `2025-09`, `2025-09a`, `2025-09b` | `19082025_1436` |
 | `2025-03` through `2025-07`, including the intervening patch releases | `27012025_1555` |
 | `2025-01`, `2025-01a`, `2025-02` | `20112024_1105` |
+
+The December schema adds the table `service_settings`, in which mailcow keeps the settings of
+its service containers that are changed in the interface (today the ACME client's), and removes
+the long-unsupported U2F entries from `tfa`. No existing table changed.
 
 The September/October schema was introduced by
 [`8bd9e12a` on 18 August 2026](https://github.com/mailcow/mailcow-dockerized/commit/8bd9e12a73ec68945db9e12f8af406b863d9e2d8).

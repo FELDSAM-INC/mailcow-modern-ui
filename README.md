@@ -22,7 +22,7 @@ Manage domains, mailboxes, aliases, mail queues, quarantine, system monitoring, 
 
 **Latest stable release:** [v1.1.1](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v1.1.1)
 
-**Compatibility:** mailcow 2026-11 with the supported November database schema. [Details](docs/compatibility.md)
+**Compatibility:** mailcow 2026-11 or 2026-12 with the November or December database schema. [Details](docs/compatibility.md)
 
 [Website & Screenshots](https://feldsam-inc.github.io/mailcow-modern-ui/) · [Installation](docs/installation.md) · [Releases](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases) · [Report an Issue](https://github.com/FELDSAM-INC/mailcow-modern-ui/issues)
 
@@ -41,9 +41,10 @@ themes, the install command and what each release brought.
 ## Installation
 
 Install on an **existing, running mailcow server** with HTTPS.
-Upgrade upstream mailcow to the latest November patch release before installing the addon.
+Upgrade upstream mailcow to the latest patch release of 2026-11 or 2026-12 before installing the addon.
 The installer checks the mailcow Compose schema declaration and the API checks the live database
-before starting. Versions `2026-11`, `2026-11a` and `2026-11b` declare schema `02112026_1600`.
+before starting. Versions `2026-11`, `2026-11a` and `2026-11b` declare schema `02112026_1600`;
+`2026-12` and `2026-12a` declare `16122026_1435`.
 
 [Compatibility and schema history](docs/compatibility.md) · [November features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v1.1.1/docs/mailcow-2026-11.md)
 
@@ -119,7 +120,7 @@ The [site maintenance guide](docs/showcase.md) explains what to update for a rel
 screenshot provenance, and GitHub Pages hosting.
 
 The separate routing integration check starts disposable Docker containers using the
-mailcow `2026-11` nginx templates. It needs Jinja2 (also installed with Ansible):
+mailcow `2026-11` and `2026-12a` nginx templates. It needs Jinja2 (also installed with Ansible):
 
 ```bash
 python3 scripts/test-nginx.py
