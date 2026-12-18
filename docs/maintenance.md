@@ -136,42 +136,27 @@ nginx is tested and reloaded, and a failed change restores the previous routes.
 [What the `/` mode forwards](installation.md#optional-use--instead-of-ng). With Ansible,
 set `modern_ui_path` in the inventory instead, so that the next playbook run keeps it.
 
-## Rspamd UI password
+## Container operations and the dockerapi certificate
 
-On stock mailcow, `dockerapi-mailcow` generates a new TLS certificate on every
-start, including a plain `docker compose restart`. Since version 1.0.0 the managed
-installer reads its public certificate through the local Docker daemon and mounts
-the trust directory read-only in the API. It uses this pin for the default
-`https://dockerapi:443` endpoint. Custom endpoints and explicit CA settings keep
-their existing trust configuration.
+Since version 1.1.2 the API reaches `dockerapi-mailcow` the way mailcow's own containers
+do, without checking its certificate. Nothing has to be refreshed after a mailcow update,
+a reboot or a restart of that container.
 
-If changing the Rspamd password returns HTTP 502 after a restart, refresh the
-stock pin from the mailcow directory using the tools from version 1.0.0 or later:
+Versions 1.0.0 to 1.1.1 kept a copy of that certificate in `modern-ui/dockerapi-trust` and
+verified dockerapi against it. dockerapi makes a new certificate at every start, so the
+copy was out of date after each mailcow update or reboot. **System → Containers** and every
+other container operation then answered `503 temporary-failure`, and setting the Rspamd
+UI password answered 502, until `update.sh --refresh-dockerapi-ca` was run. The update to
+version 1.1.2 removes the copy and its mount. The command still exists, so that notes and
+scripts do not fail, and does nothing.
 
-```bash
-/opt/mailcow-modern-ui/update.sh --refresh-dockerapi-ca --mailcow-dir "$MAILCOW_DIR"
-```
+If you point `RESTV2_DOCKERAPI_URL` at an endpoint of your own, its certificate is still
+verified: against the system's trust store, or against the CA file you name in
+`RESTV2_DOCKERAPI_CA_FILE`.
 
-Retry the password change. This command works with the new managed path and
-with the documented Preview 7 path below. The API reads the refreshed file
-through its directory mount. The command only reads the public certificate
-and does not change the Rspamd password.
-
-**Existing Preview 7 installations.** If the API has no CA setting yet, run the
-new managed installer or update playbook once. For a custom deployment, copy
-the public certificate from the local container:
-
-```bash
-docker compose cp dockerapi-mailcow:/app/dockerapi_cert.pem ./data/assets/templates/dockerapi-cert.pem
-chmod 0644 ./data/assets/templates/dockerapi-cert.pem
-```
-
-Pass `RESTV2_DOCKERAPI_CA_FILE=/mailcow/tpls/dockerapi-cert.pem` to the
-`restv2-mailcow` service and use `https://dockerapi:443`. Apply environment changes
-with `docker compose up -d --no-deps restv2-mailcow`. Use the CA supplied by the
-operator for a custom endpoint. If the certificate already matches, check that
-`docker compose ps dockerapi-mailcow rspamd-mailcow` lists both services as
-running and the API's `COMPOSE_PROJECT_NAME` matches the Rspamd container's Compose project label.
+If a container operation fails on version 1.1.2 or later, check that
+`docker compose ps dockerapi-mailcow rspamd-mailcow` lists both services as running and
+that the API's `COMPOSE_PROJECT_NAME` matches the containers' Compose project label.
 
 ## Roll back images
 

@@ -19,7 +19,8 @@ On the mailcow host:
   The mailcow directory is --mailcow-dir, MAILCOW_DIR, the directory this command is
   linked into, the current directory, or the one saved by install.sh.
   update.sh --refresh-dockerapi-ca [--mailcow-dir PATH]
-  Refresh the public dockerapi certificate after it rotates. Services keep running.
+  Does nothing since version 1.1.2, which no longer checks dockerapi's certificate.
+  Kept so that notes and scripts written for earlier versions do not fail.
 
 On the Ansible controller:
   update.sh --inventory FILE [ansible-playbook options, such as --limit HOST]

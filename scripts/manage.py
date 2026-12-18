@@ -12,7 +12,6 @@ import json
 import os
 import re
 import secrets
-import ssl
 import subprocess
 import sys
 import tempfile
@@ -20,8 +19,6 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[1]
 SERVICES = ("restv2-mailcow", "ng-mailcow")
-STOCK_CA = "/run/mailcow-dockerapi-trust/dockerapi.pem"
-DOCUMENTED_CA = "/mailcow/tpls/dockerapi-cert.pem"
 BLOCK = """# BEGIN mailcow-modern-ui
 include:
   - path: ./modern-ui/compose.yml
@@ -286,72 +283,27 @@ def require_supported_schema(model):
         raise InstallError("Update mailcow to " + release["release"] + " or a supported patch release before installing this addon.")
 
 
-def copy_dockerapi_ca(root, path):
-    # Read the public certificate through the local Docker daemon, never from the
-    # unauthenticated HTTPS peer. Reject bundles, private keys and malformed PEMs.
-    pem = compose(root, "exec", "-T", "dockerapi-mailcow", "cat", "/app/dockerapi_cert.pem").strip()
-    if not re.fullmatch(r"-----BEGIN CERTIFICATE-----\s+[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----", pem):
-        raise InstallError("dockerapi did not provide a single public certificate.")
-    try:
-        ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=pem)
-    except (ValueError, ssl.SSLError):
-        raise InstallError("dockerapi provided an invalid public certificate.") from None
-    return write(path, pem + "\n", 0o644)
-
-
-def managed_dockerapi_ca(root, base, directory):
+def forget_dockerapi_ca(directory):
+    """Versions up to 1.1.1 kept a copy of dockerapi's certificate here for the API to verify.
+    dockerapi makes a new certificate at every start, so the copy was out of date after each
+    mailcow update or reboot and every container operation failed. The API no longer checks
+    that certificate, as mailcow's own containers never did. Remove the copy, unless the
+    directory holds anything else: that would be the operator's."""
     trust = directory / "dockerapi-trust"
-    if trust.is_symlink():
-        raise InstallError("The dockerapi trust directory must not be a symlink.")
-    trust.mkdir(mode=0o755, exist_ok=True)
-    trust.chmod(0o755)
-    if "dockerapi-mailcow" not in base["services"]:
-        return ""
-    # Ask Compose to resolve exactly these two variables with the same env-file and shell
-    # precedence as the addon. A custom endpoint keeps its own CA or the system trust store.
-    probe = {"services": {"settings": {"image": "scratch", "environment": {
-        "endpoint": "${RESTV2_DOCKERAPI_URL:-https://dockerapi:443}",
-        "ca": "${RESTV2_DOCKERAPI_CA_FILE:-}",
-    }}}}
-    settings = json.loads(run(["docker", "compose", "--env-file", "mailcow.conf", "-f", "-",
-                               "config", "--format", "json"], root, json.dumps(probe)))["services"]["settings"]["environment"]
-    if settings["endpoint"].rstrip("/").lower() not in ("https://dockerapi", "https://dockerapi:443"):
-        return ""
-    if settings.get("ca") not in (None, "", STOCK_CA):
-        # Operator-provided CA files and chains belong to the operator.
-        return ""
-    path = trust / "dockerapi.pem"
-    try:
-        copy_dockerapi_ca(root, path)
-    except InstallError as error:
-        print("Could not refresh the dockerapi public certificate: " + str(error), file=sys.stderr)
-        if snapshot(path) is None:
-            return ""
-    return STOCK_CA
+    if trust.is_symlink() or not trust.is_dir():
+        return False
+    if [path.name for path in trust.iterdir()] != ["dockerapi.pem"] or (trust / "dockerapi.pem").is_symlink():
+        return False
+    (trust / "dockerapi.pem").unlink()
+    trust.rmdir()
+    return True
 
 
 def refresh_dockerapi_ca(root):
+    """The command of versions 1.0.0 to 1.1.1, kept so that existing notes and scripts do not fail."""
     preflight(root)
-    service = compose_model(root)["services"].get(SERVICES[0], {})
-    env = service.get("environment") or {}
-    endpoint = (env.get("RESTV2_DOCKERAPI_URL") or "https://dockerapi:443").rstrip("/").lower()
-    if endpoint not in ("https://dockerapi", "https://dockerapi:443"):
-        raise InstallError("The configured Docker API endpoint uses operator-managed trust.")
-    ca = env.get("RESTV2_DOCKERAPI_CA_FILE")
-    if ca == STOCK_CA and owned(root):
-        directory = root / "modern-ui/dockerapi-trust"
-    elif ca == DOCUMENTED_CA:
-        directory = root / "data/assets/templates"
-    else:
-        raise InstallError("No installer-managed dockerapi certificate path is configured. See docs/maintenance.md.")
-    # Only replace the expected file when this exact directory is mounted read-only.
-    if directory.resolve() != directory or not any(
-        v.get("type") == "bind" and v.get("source") == str(directory)
-        and v.get("target") == str(Path(ca).parent) and v.get("read_only") is True
-        for v in service.get("volumes", [])
-    ):
-        raise InstallError("The expected read-only dockerapi certificate directory is not mounted.")
-    return copy_dockerapi_ca(root, directory / Path(ca).name)
+    print("Nothing to refresh: since version 1.1.2 the API does not check dockerapi's certificate.", file=sys.stderr)
+    return False
 
 
 def update_images(root, api_image, ui_image):
@@ -428,8 +380,7 @@ def configure(root, api_image, ui_image):
     require_supported_schema(base)
     directory = private_directory(root)
     key = key_value(root, directory)
-    default_ca = managed_dockerapi_ca(root, base, directory)
-    template = (SOURCE / "deploy/compose.yml").read_text().replace("@STOCK_CA@", default_ca)
+    template = (SOURCE / "deploy/compose.yml").read_text()
     template = template.replace("@API_IMAGE@", image_reference(api_image)).replace(
         "@UI_IMAGE@", image_reference(ui_image)
     )
@@ -452,7 +403,7 @@ def configure(root, api_image, ui_image):
         for path, previous in before.items():
             restore(path, previous)
         raise
-    return changed
+    return forget_dockerapi_ca(directory) or changed
 
 
 def ui_manifest(root):
