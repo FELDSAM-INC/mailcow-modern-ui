@@ -64,7 +64,7 @@ def request(origin, path, method="GET", host="mail.example.org", data=None, head
 LINK_HEADERS = {
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
-    "Strict-Transport-Security": "max-age=15768000;",
+    "Strict-Transport-Security": "max-age=31536000;",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "X-Robots-Tag": "none",
