@@ -133,7 +133,7 @@ def check_quarantine_links(origin, secret, posted, stub=True):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", choices=["2026-09a", "2026-11"], default="2026-11")
+    parser.add_argument("--upstream", choices=["2026-09a", "2026-11", "2026-12a"], default="2026-12a")
     parser.add_argument("--ui-source", type=Path)
     parser.add_argument("--ui-dist", type=Path)
     parser.add_argument("--browser-script", type=Path)
@@ -320,7 +320,7 @@ def main():
             assert "qhandler" in (root / "data/conf/nginx/site.restv2.custom").read_text(), (
                 "The UI does not declare quarantineNotificationLinks in deployment.json"
             )
-            if args.upstream == "2026-11":
+            if args.upstream != "2026-09a":
                 active_config = manage.compose(root, "exec", "-T", "nginx-mailcow", "nginx", "-T")
                 assert "client_max_body_size 64m;" in active_config
                 assert "client_max_body_size 128m;" in active_config

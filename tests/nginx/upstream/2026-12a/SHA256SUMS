@@ -1,0 +1,2 @@
+cfac8f259ef2e3754618a6357ba6ec7805bd286433e5ff6629ccd5b4bdccc1d4  tests/nginx/upstream/2026-12a/nginx.conf.j2
+4def76a7bb752aa16986f7110c7131cf28cd88c9c55d7cd5dbb626ee5da14068  tests/nginx/upstream/2026-12a/sites-default.conf.j2

@@ -20,8 +20,8 @@ the name and screenshots do not imply endorsement by mailcow or TailAdmin.
 Inc., distributed under the MIT license in `docs/umami-tracker.LICENSE.md`. The project
 site uses it to count visits.
 
-`tests/nginx/upstream/2026-09a/` contains unmodified nginx templates from
-[mailcow/mailcow-dockerized tag 2026-09a](https://github.com/mailcow/mailcow-dockerized/tree/2026-09a/data/assets/templates),
-copyright the mailcow contributors, distributed under GPL-3.0. `SHA256SUMS` records
-their original bytes. These templates are test fixtures; installation does not replace
+`tests/nginx/upstream/2026-09a/`, `2026-11/` and `2026-12a/` contain unmodified nginx templates
+from the [mailcow/mailcow-dockerized](https://github.com/mailcow/mailcow-dockerized) tags of
+those names (`data/conf/nginx/templates`), copyright the mailcow contributors, distributed
+under GPL-3.0. Each directory's `SHA256SUMS` records their original bytes. These templates are test fixtures; installation does not replace
 mailcow's own templates.

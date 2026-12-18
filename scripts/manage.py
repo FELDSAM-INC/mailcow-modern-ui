@@ -276,11 +276,27 @@ def compose_model(root, include_override=True):
         raise InstallError("Cannot validate the existing Compose configuration.") from None
 
 
+def schema_time(version):
+    """mailcow names a schema DDMMYYYY_HHMM, which does not sort as text."""
+    match = re.fullmatch(r"(\d{2})(\d{2})(\d{4})_(\d{4})", str(version))
+    return match and (match.group(3), match.group(2), match.group(1), match.group(4))
+
+
 def require_supported_schema(model):
     release = json.loads((SOURCE / "deploy/release.json").read_text())["mailcow"]
     environment = model["services"].get("php-fpm-mailcow", {}).get("environment") or {}
-    if environment.get("DB_VERSION") not in release["supportedSchemas"]:
-        raise InstallError("Update mailcow to " + release["release"] + " or a supported patch release before installing this addon.")
+    found = environment.get("DB_VERSION")
+    if found in release["supportedSchemas"]:
+        return
+    releases = release["supportedReleases"]
+    newest = max(filter(None, map(schema_time, release["supportedSchemas"])))
+    if schema_time(found) and schema_time(found) > newest:
+        raise InstallError(
+            "mailcow's database schema " + found + " is newer than this version of the Modern UI supports ("
+            + releases[0] + " to " + releases[-1] + "). Update the Modern UI: run ./update-modern-ui.sh in the "
+            "mailcow directory, or see docs/compatibility.md."
+        )
+    raise InstallError("Update mailcow to " + releases[0] + " or later (up to " + releases[-1] + ") before installing this addon.")
 
 
 def forget_dockerapi_ca(directory):

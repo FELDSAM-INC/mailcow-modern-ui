@@ -108,10 +108,27 @@ COMPOSE_PROJECT_NAME=modern-ui-test
     def test_old_schema_is_refused_before_configuring_the_addon(self):
         compose_file = self.root / "docker-compose.yml"
         compose_file.write_text(compose_file.read_text().replace('02112026_1600', '18082026_1200'))
-        with self.assertRaisesRegex(manage.InstallError, "Update mailcow"):
+        with self.assertRaisesRegex(manage.InstallError, "Update mailcow to 2026-11 or later"):
             self.configure()
         self.assertFalse((self.root / "docker-compose.override.yml").exists())
         self.assertFalse((self.root / "modern-ui").exists())
+
+    def test_a_schema_newer_than_this_version_knows_asks_for_a_newer_modern_ui(self):
+        # mailcow was updated first: the remedy is a newer Modern UI, not another mailcow.
+        compose_file = self.root / "docker-compose.yml"
+        compose_file.write_text(compose_file.read_text().replace('02112026_1600', '05012027_0900'))
+        with self.assertRaisesRegex(manage.InstallError, "newer than this version of the Modern UI supports.*update-modern-ui"):
+            self.configure()
+        self.assertFalse((self.root / "modern-ui").exists())
+
+    def test_every_schema_of_the_release_manifest_is_accepted(self):
+        supported = json.loads((manage.SOURCE / "deploy/release.json").read_text())["mailcow"]
+        self.assertEqual(supported["supportedSchemas"], ["02112026_1600", "16122026_1435"])
+        self.assertEqual(supported["supportedReleases"], ["2026-11", "2026-11a", "2026-11b", "2026-12", "2026-12a"])
+        compose_file = self.root / "docker-compose.yml"
+        compose_file.write_text(compose_file.read_text().replace('02112026_1600', '16122026_1435'))
+        self.configure()
+        self.assertTrue((self.root / "modern-ui/compose.yml").exists())
 
     def test_cli_defaults_install_the_fixed_preview_pair(self):
         release = json.loads((manage.SOURCE / "deploy/release.json").read_text())

@@ -35,7 +35,9 @@ jobs:
       - name: Verify Ansible inventory settings and repeat runs in temporary fixtures
         run: sudo -n .venv/bin/python scripts/test-ansible.py
       - name: Verify mailcow routes and internal listeners with nginx
-        run: .venv/bin/python scripts/test-nginx.py --upstream 2026-11
+        run: |
+          .venv/bin/python scripts/test-nginx.py --upstream 2026-11
+          .venv/bin/python scripts/test-nginx.py --upstream 2026-12a
 
   release:
     name: Publish verified release
