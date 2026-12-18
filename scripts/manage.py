@@ -318,7 +318,7 @@ def forget_dockerapi_ca(directory):
 def refresh_dockerapi_ca(root):
     """The command of versions 1.0.0 to 1.1.1, kept so that existing notes and scripts do not fail."""
     preflight(root)
-    print("Nothing to refresh: since version 1.1.2 the API does not check dockerapi's certificate.", file=sys.stderr)
+    print("Nothing to refresh: since version 1.2.0 the API does not check dockerapi's certificate.", file=sys.stderr)
     return False
 
 

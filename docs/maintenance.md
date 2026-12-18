@@ -138,7 +138,7 @@ set `modern_ui_path` in the inventory instead, so that the next playbook run kee
 
 ## Container operations and the dockerapi certificate
 
-Since version 1.1.2 the API reaches `dockerapi-mailcow` the way mailcow's own containers
+Since version 1.2.0 the API reaches `dockerapi-mailcow` the way mailcow's own containers
 do, without checking its certificate. Nothing has to be refreshed after a mailcow update,
 a reboot or a restart of that container.
 
@@ -147,14 +147,14 @@ verified dockerapi against it. dockerapi makes a new certificate at every start,
 copy was out of date after each mailcow update or reboot. **System → Containers** and every
 other container operation then answered `503 temporary-failure`, and setting the Rspamd
 UI password answered 502, until `update.sh --refresh-dockerapi-ca` was run. The update to
-version 1.1.2 removes the copy and its mount. The command still exists, so that notes and
+version 1.2.0 removes the copy and its mount. The command still exists, so that notes and
 scripts do not fail, and does nothing.
 
 If you point `RESTV2_DOCKERAPI_URL` at an endpoint of your own, its certificate is still
 verified: against the system's trust store, or against the CA file you name in
 `RESTV2_DOCKERAPI_CA_FILE`.
 
-If a container operation fails on version 1.1.2 or later, check that
+If a container operation fails on version 1.2.0 or later, check that
 `docker compose ps dockerapi-mailcow rspamd-mailcow` lists both services as running and
 that the API's `COMPOSE_PROJECT_NAME` matches the containers' Compose project label.
 
