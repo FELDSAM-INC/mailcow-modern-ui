@@ -317,6 +317,10 @@ class HostCommandTests(unittest.TestCase):
         tools.parent.mkdir()
         result = self.install("--mailcow-dir", str(self.mailcow), "--ui-path", "/", "--tools-dir", str(tools), "--yes")
         self.assertEqual(result.returncode, 0, result.stderr)
+        # A release is a tag: Git's warning about it and its advice about a detached HEAD do
+        # not belong in the output.
+        self.assertEqual(result.stderr, "Downloading the tools to {}\nInstalling mailcow Modern UI {} in {}\n".format(
+            tools, release, self.mailcow))
         self.assertEqual(self.git(tools, "describe", "--tags", "--exact-match"), release)
         self.assertEqual((tools / ".mailcow-dir").read_text(), str(self.mailcow) + "\n")
         self.assertEqual(self.git(tools, "status", "--porcelain"), "")
@@ -368,6 +372,8 @@ class HostCommandTests(unittest.TestCase):
                 result = self.install(*args, **environment)
                 self.assertEqual(result.returncode, status, result.stderr)
                 self.assertIn(message, result.stderr)
+        # A failed download still shows what Git said.
+        self.assertIn("fatal:", result.stderr)
         # A directory with other content is never overwritten.
         tools.mkdir(exist_ok=True)
         (tools / "notes.txt").write_text("the operator's own files\n")
@@ -525,7 +531,7 @@ class ConsistencyTests(unittest.TestCase):
         for attributes, body in scripts:
             self.assertEqual(body.strip(), "")
             names.append(re.search(r'\bsrc="([^"]*)"', attributes).group(1))
-        self.assertEqual(names, ["showcase.js", "umami-tracker.js"])
+        self.assertEqual(names, ["showcase.js", "events.js", "umami-tracker.js"])
         self.assertNotRegex(site, r'<link\b[^>]*rel="stylesheet"[^>]*href="(?:[a-z]+:)?//')
         # The tracker adds no script of its own to the page.
         self.assertNotRegex((SOURCE / "docs/umami-tracker.js").read_text(), r"createElement|\bimport\b")
@@ -562,6 +568,26 @@ class ConsistencyTests(unittest.TestCase):
         guide = (SOURCE / "docs/showcase.md").read_text()
         for event in expected.values():
             self.assertIn("`{}`".format(event), guide)
+
+    def test_everything_else_a_visitor_selects_is_named_as_documented(self):
+        script = (SOURCE / "docs/events.js").read_text()
+        guide = (SOURCE / "docs/showcase.md").read_text()
+        named = set(re.findall(r"name\([^,]+, '([^']+)'", script))
+        self.assertEqual(named, {"Section link", "Outbound link", "Screenshot", "Theme", "Docs menu", "Screenshot viewer"})
+        for event in named:
+            self.assertIn("| `{}` |".format(event), guide)
+        # Every kind of control on the page has a rule, and the script itself sends nothing.
+        site = (SOURCE / "docs/index.html").read_text()
+        for selector, markup in (("a[href]", "<a "), (".screenshot", 'class="screenshot'), ("[data-set-theme]", "data-set-theme="),
+                                 (".docs-menu summary", "<summary>"), ("#close-viewer", 'id="close-viewer"'),
+                                 (".viewer-image-wrap", 'class="viewer-image-wrap"')):
+            self.assertIn("'{}'".format(selector), script)
+            self.assertIn(markup, site)
+        buttons = len(re.findall(r"<button\b", site))
+        counted = (site.count("data-copy") + len(re.findall(r'<button class="screenshot[ "]', site)) + site.count("data-set-theme=")
+                   + site.count('id="close-viewer"'))
+        self.assertEqual(buttons, counted)
+        self.assertNotRegex(script, r"fetch|XMLHttpRequest|sendBeacon|umami\.track")
 
     def test_the_readme_names_the_current_release(self):
         version = json.loads((SOURCE / "deploy/release.json").read_text())["version"]

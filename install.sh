@@ -4,7 +4,7 @@
 # should open, then installs and starts everything. Running it again is safe.
 set -eu
 
-RELEASE=v1.1.0
+RELEASE=v1.1.1
 REPOSITORY=${MODERN_UI_REPOSITORY:-https://github.com/FELDSAM-INC/mailcow-modern-ui.git}
 
 usage() {
@@ -120,8 +120,12 @@ fetch_tools() {
         fail "$tools_dir exists and is not a Git checkout of the tools. Move it away, or pass --tools-dir PATH."
     else
         echo "Downloading the tools to $tools_dir" >&2
-        git clone --quiet --branch "$RELEASE" --depth 1 "$REPOSITORY" "$tools_dir" ||
+        # Git warns that a release tag "is not a commit" and explains the detached HEAD it leaves.
+        # Neither is a problem here, so Git's messages are shown only when the download fails.
+        if ! messages=$(git clone --quiet --branch "$RELEASE" --depth 1 "$REPOSITORY" "$tools_dir" 2>&1); then
+            [ -z "$messages" ] || printf '%s\n' "$messages" >&2
             fail "Could not download the tools from $REPOSITORY."
+        fi
     fi
 }
 

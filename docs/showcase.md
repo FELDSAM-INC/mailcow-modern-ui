@@ -1,6 +1,6 @@
 # Maintaining the project site
 
-`index.html`, `showcase.css`, and `showcase.js` are the project site: the install
+`index.html`, `showcase.css`, `showcase.js` and `events.js` are the project site: the install
 command, the latest release with its update command, the earlier releases and the
 screenshot tour. It is published at
 [feldsam-inc.github.io/mailcow-modern-ui](https://feldsam-inc.github.io/mailcow-modern-ui/).
@@ -26,14 +26,20 @@ python3 scripts/installer-checksum.py --write
 ```
 
 Change the **Latest stable release** line of the README as well.
+
+The **Security and process** section quotes figures that age: the number of specifications
+in each application repository, the test counts, and the maintainer's place among mailcow's
+contributors with the month it was read from
+[GitHub's graph](https://github.com/mailcow/mailcow-dockerized/graphs/contributors?all=1).
+Check them when a release changes them.
 `tests/test_scripts.py` fails when the site or the README names another version than
 `deploy/release.json`, when the site misses a stable release, or when it quotes another
 checksum or address than the installer's.
 
 ## Visit statistics
 
-The site counts visits with [Umami](https://umami.is/) (Umami Cloud): page views and the
-**Copy** buttons. It sets no cookies and stores nothing in the browser, and the footer
+The site counts visits with [Umami](https://umami.is/) (Umami Cloud): page views and
+what a visitor selects. It sets no cookies and stores nothing in the browser, and the footer
 says so with a link to Umami's answers about the data it collects.
 
 The tracker is `umami-tracker.js`, an unchanged copy of
@@ -49,17 +55,26 @@ The `<script>` element in `index.html` carries the settings:
 - `data-domains` lists the only host that is counted. A local preview, a fork's Pages
   site or a copy of the page elsewhere sends nothing.
 
-Each **Copy** button sends an event when it is selected, named by its `data-umami-event`
-attribute. Umami lists them under **Events** without further setup:
+Every link, button and screenshot sends an event when it is selected. Umami lists the
+events under **Events**, with their values as properties, without further setup:
 
-| Button | Event |
-| --- | --- |
-| The install command | `Copy install command` |
-| `./install-modern-ui.sh` | `Copy installer run command` |
-| `./update-modern-ui.sh` | `Copy update command` |
+| What is selected | Event | Values |
+| --- | --- | --- |
+| Copy of the install command | `Copy install command` | |
+| Copy of `./install-modern-ui.sh` | `Copy installer run command` | |
+| Copy of `./update-modern-ui.sh` | `Copy update command` | |
+| A link to another site, such as GitHub | `Outbound link` | `url`, `label` |
+| A link to a section of the page | `Section link` | `target`, `label` |
+| A screenshot of the tour | `Screenshot` | `title` |
+| The enlarged screenshot or its close button | `Screenshot viewer` | `action`: `zoom` or `close` |
+| Light or Dark | `Theme` | `theme` |
+| The Docs menu | `Docs menu` | |
 
-Page views and these events count towards the event limit of the Umami plan. Links that
-leave the site are not counted.
+The Copy buttons carry their names in `index.html`. `events.js` names everything else
+when the page loads, from the element's kind, so a link or screenshot added later is
+counted without further work. A link opens at once; it does not wait for the event.
+
+Page views and events count towards the event limit of the Umami plan.
 
 If Umami changes what its service accepts, the statistics stop without any visible error
 on the page. To refresh the tracker, read the new script, replace the file and record
@@ -73,7 +88,8 @@ sha256sum docs/umami-tracker.js
 Write the date here and in `NOTICE.md`, and the checksum in `tests/test_scripts.py`,
 which fails when the file differs from the recorded one, when the page loads a script
 from another site or carries inline code, when the tracker would count another host than
-the page's address, or when a Copy button sends another event than the table above says.
+the page's address, or when the page or `events.js` sends another event than the table
+above says.
 
 ## Screenshots
 

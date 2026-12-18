@@ -393,6 +393,70 @@ h1 span {
 .tour-section {
   padding: 80px 0;
 }
+.practices-section {
+  border-bottom: 1px solid var(--border);
+}
+.practices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px;
+}
+.practices h3 {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 14px 0 12px;
+}
+.practices p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.practices p a:not(.text-link) {
+  color: var(--text);
+}
+.practice-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 14px;
+}
+.practice-links .text-link {
+  margin-top: 0;
+}
+.practices-note {
+  margin-top: 36px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.maker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 36px;
+  margin-top: 44px;
+  padding-top: 36px;
+  border-top: 1px solid var(--border);
+}
+.maker h3 {
+  font-size: 23px;
+  font-weight: 600;
+  margin-top: 14px;
+}
+.maker h3 a {
+  color: var(--text);
+  text-decoration: none;
+}
+.maker h3 a:hover {
+  text-decoration: underline;
+}
+.maker p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+  max-width: 640px;
+}
+.maker p a {
+  color: var(--text);
+}
 .section-intro {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -834,6 +898,10 @@ dialog::backdrop {
   .wrap {
     width: calc(100% - 56px);
   }
+  .practices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 28px;
+  }
   .site-header {
     gap: 24px;
   }
@@ -867,6 +935,13 @@ dialog::backdrop {
   }
 }
 @media (max-width: 700px) {
+  .practices {
+    grid-template-columns: 1fr;
+  }
+  .maker {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
   .wrap {
     width: calc(100% - 36px);
   }
@@ -1046,6 +1121,10 @@ dialog::backdrop {
   }
 }
 @media (max-width: 450px) {
+  .header-nav {
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
   .theme-control button span {
     position: absolute;
     width: 1px;

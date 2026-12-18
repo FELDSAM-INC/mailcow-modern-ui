@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "name": "1.1.0",
+  "version": "1.1.1",
+  "name": "1.1.1",
   "prerelease": false,
   "mailcow": {
     "release": "2026-11",
@@ -16,12 +16,12 @@
   },
   "images": {
     "api": {
-      "revision": "8805b3c4167dedf9f28144b98622abc0d567f0de",
-      "image": "ghcr.io/feldsam-inc/mailcow-rest-v2@sha256:8784abfa8a63f6db8c8524570583c44132768aa9934033bc037ca8d11912085f"
+      "revision": "74df910b7234d073d51f6c022f14ccf82a58ab75",
+      "image": "ghcr.io/feldsam-inc/mailcow-rest-v2@sha256:b678b869ee6b80c8f85e89dbdf05263516ffe852ba40b62078e2db913465ec83"
     },
     "ui": {
-      "revision": "d96b3d211b1739dda3d5ee3755056a433a96ed26",
-      "image": "ghcr.io/feldsam-inc/mailcowui-ng@sha256:cd191fc5a9579f69d22e62645ebfa31177e0d8b98edd5730a8ec7295d3281c8e"
+      "revision": "8af7f7d687ecd501d29be02fdc575716c256b6fa",
+      "image": "ghcr.io/feldsam-inc/mailcowui-ng@sha256:8a9cc8672dcdd50ff9fede03a70200d82c430ab77c4bab1cb166aa5f7ca1da65"
     }
   }
 }

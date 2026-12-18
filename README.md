@@ -20,7 +20,7 @@ Manage domains, mailboxes, aliases, mail queues, quarantine, system monitoring, 
 - **REST API v2** — OpenAPI 3.1, role-based access, and API keys for automation.
 - **Easy deployment** — Docker images for AMD64 and ARM64, a guided installer, one-command updates, and Ansible support.
 
-**Latest stable release:** [v1.1.0](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v1.1.0)
+**Latest stable release:** [v1.1.1](https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/tag/v1.1.1)
 
 **Compatibility:** mailcow 2026-11 with the supported November database schema. [Details](docs/compatibility.md)
 
@@ -45,12 +45,12 @@ Upgrade upstream mailcow to the latest November patch release before installing 
 The installer checks the mailcow Compose schema declaration and the API checks the live database
 before starting. Versions `2026-11`, `2026-11a` and `2026-11b` declare schema `02112026_1600`.
 
-[Compatibility and schema history](docs/compatibility.md) · [November features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v1.1.0/docs/mailcow-2026-11.md)
+[Compatibility and schema history](docs/compatibility.md) · [November features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v1.1.1/docs/mailcow-2026-11.md)
 
 On the mailcow server, as root, download the installer, check it and make it executable:
 
 ```bash
-curl -fsSLo install-modern-ui.sh https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/download/v1.1.0/install.sh && echo "952f35d8ee0339ffed4b2e61fb5e8def0a0d28c17af9b25b2105a257dbe7e380  install-modern-ui.sh" | sha256sum -c - && chmod +x install-modern-ui.sh
+curl -fsSLo install-modern-ui.sh https://github.com/FELDSAM-INC/mailcow-modern-ui/releases/download/v1.1.1/install.sh && echo "b55c5fcad7550c91fb2a7bc90ebe97ea31a9334cd55caf422772a24a955f3b92  install-modern-ui.sh" | sha256sum -c - && chmod +x install-modern-ui.sh
 ```
 
 Then run it:
@@ -82,7 +82,7 @@ custom overrides, and stores the application key privately. The API creates its 
 
 All of them default to the fixed UI/API image digests in
 [deploy/release.json](deploy/release.json). Both images also have the version tag
-`1.1.0`, matching the `v1.1.0` Git release without its `v` prefix.
+`1.1.1`, matching the `v1.1.1` Git release without its `v` prefix.
 The component `latest` tags remain a moving development channel and require an explicit
 image override.
 
