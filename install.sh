@@ -4,7 +4,7 @@
 # should open, then installs and starts everything. Running it again is safe.
 set -eu
 
-RELEASE=v1.1.1
+RELEASE=v1.2.0
 REPOSITORY=${MODERN_UI_REPOSITORY:-https://github.com/FELDSAM-INC/mailcow-modern-ui.git}
 
 usage() {

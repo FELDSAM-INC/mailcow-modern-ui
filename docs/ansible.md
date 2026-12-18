@@ -15,7 +15,7 @@ The target Python version must also be supported by that Ansible release.
 ## 1. Download
 
 ```bash
-git clone --branch v1.1.1 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git
+git clone --branch v1.2.0 --depth 1 https://github.com/FELDSAM-INC/mailcow-modern-ui.git
 ```
 
 ```bash
@@ -80,7 +80,7 @@ Use the checkout for the release you want. Older release tags use `ansible/insta
 To move the controller's checkout to a newer release, fetch and check out its tag:
 
 ```bash
-git fetch --depth 1 origin tag v1.1.1 && git checkout v1.1.1
+git fetch --depth 1 origin tag v1.2.0 && git checkout v1.2.0
 ```
 
 The host's own `update.sh` is for installations made on the host. On a host that
@@ -110,8 +110,8 @@ that host's inventory entry:
 
 ```yaml
 modern_ui_existing_installation: true
-modern_ui_api_image: ghcr.io/feldsam-inc/mailcow-rest-v2:1.1.1
-modern_ui_web_image: ghcr.io/feldsam-inc/mailcowui-ng:1.1.1
+modern_ui_api_image: ghcr.io/feldsam-inc/mailcow-rest-v2:1.2.0
+modern_ui_web_image: ghcr.io/feldsam-inc/mailcowui-ng:1.2.0
 ```
 
 Use published version tags or digests for fixed builds. The playbook changes only the

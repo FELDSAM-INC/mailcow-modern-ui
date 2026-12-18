@@ -72,7 +72,7 @@ The update command of these versions does not fetch newer tools, and the command
 not linked into the mailcow directory yet. Move the tools to the new release once by hand:
 
 ```bash
-MODERN_UI_RELEASE=v1.1.1
+MODERN_UI_RELEASE=v1.2.0
 ```
 
 ```bash
