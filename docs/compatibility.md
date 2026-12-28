@@ -15,6 +15,11 @@ declare the November schema;
 [2026-12a](https://github.com/mailcow/mailcow-dockerized/blob/2026-12a/docker-compose.yml)
 declare the December schema. A future schema change needs a validated API release: on a newer
 schema the installer and the API stop and say that the Modern UI must be updated.
+
+Both checks compare the schema, never the name of the mailcow release. A later mailcow release
+that keeps one of these schemas, whether a further patch release or a monthly release without a
+schema change, is accepted as it is, with no update of the Modern UI. The releases named on this
+page are the ones this version was tested with; a later one is added once it has been tested.
 Preview 6 was the last preview supporting the September/October schema.
 
 What mailcow 2026-12 added is offered on mailcow 2026-12 only: the page Services → ACME with its

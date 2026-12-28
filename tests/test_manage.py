@@ -108,7 +108,11 @@ COMPOSE_PROJECT_NAME=modern-ui-test
     def test_old_schema_is_refused_before_configuring_the_addon(self):
         compose_file = self.root / "docker-compose.yml"
         compose_file.write_text(compose_file.read_text().replace('02112026_1600', '18082026_1200'))
-        with self.assertRaisesRegex(manage.InstallError, "Update mailcow to 2026-11 or later"):
+        with self.assertRaisesRegex(
+            manage.InstallError,
+            "Update mailcow to 2026-11 or later before .* up to database schema 16122026_1435: 2026-12a, "
+            "and later releases that keep that schema",
+        ):
             self.configure()
         self.assertFalse((self.root / "docker-compose.override.yml").exists())
         self.assertFalse((self.root / "modern-ui").exists())
@@ -117,9 +121,22 @@ COMPOSE_PROJECT_NAME=modern-ui-test
         # mailcow was updated first: the remedy is a newer Modern UI, not another mailcow.
         compose_file = self.root / "docker-compose.yml"
         compose_file.write_text(compose_file.read_text().replace('02112026_1600', '05012027_0900'))
-        with self.assertRaisesRegex(manage.InstallError, "newer than this version of the Modern UI supports.*update-modern-ui"):
+        with self.assertRaisesRegex(
+            manage.InstallError,
+            r"newer than this version of the Modern UI supports \(up to 16122026_1435, the schema of mailcow "
+            r"2026-12a\).*update-modern-ui",
+        ):
             self.configure()
         self.assertFalse((self.root / "modern-ui").exists())
+
+    def test_only_the_schema_decides_not_the_name_of_the_mailcow_release(self):
+        # A later mailcow release that keeps a supported schema is accepted without a new version
+        # of the Modern UI. Such a release differs in its images, here a newer PHP-FPM.
+        for schema in ("02112026_1600", "16122026_1435"):
+            manage.require_supported_schema({"services": {"php-fpm-mailcow": {
+                "image": "ghcr.io/mailcow/phpfpm:8.5.15-1",
+                "environment": {"DB_VERSION": schema},
+            }}})
 
     def test_every_schema_of_the_release_manifest_is_accepted(self):
         supported = json.loads((manage.SOURCE / "deploy/release.json").read_text())["mailcow"]

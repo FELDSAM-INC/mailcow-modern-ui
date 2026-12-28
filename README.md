@@ -44,7 +44,8 @@ Install on an **existing, running mailcow server** with HTTPS.
 Upgrade upstream mailcow to the latest patch release of 2026-11 or 2026-12 before installing the addon.
 The installer checks the mailcow Compose schema declaration and the API checks the live database
 before starting. Versions `2026-11`, `2026-11a` and `2026-11b` declare schema `02112026_1600`;
-`2026-12` and `2026-12a` declare `16122026_1435`.
+`2026-12` and `2026-12a` declare `16122026_1435`. Both checks compare the schema only, so a later
+mailcow release that keeps one of these schemas is accepted as well.
 
 [Compatibility and schema history](docs/compatibility.md) · [November features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v1.2.0/docs/mailcow-2026-11.md) · [December features](https://github.com/FELDSAM-INC/mailcow-rest-v2/blob/v1.2.0/docs/mailcow-2026-12.md)
 

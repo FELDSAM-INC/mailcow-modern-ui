@@ -288,15 +288,21 @@ def require_supported_schema(model):
     found = environment.get("DB_VERSION")
     if found in release["supportedSchemas"]:
         return
+    # Only the schema decides. The release names say which mailcow releases this version was
+    # tested with: a later release that keeps a supported schema is accepted without being named.
     releases = release["supportedReleases"]
-    newest = max(filter(None, map(schema_time, release["supportedSchemas"])))
-    if schema_time(found) and schema_time(found) > newest:
+    newest = max(filter(schema_time, release["supportedSchemas"]), key=schema_time)
+    if schema_time(found) and schema_time(found) > schema_time(newest):
         raise InstallError(
-            "mailcow's database schema " + found + " is newer than this version of the Modern UI supports ("
-            + releases[0] + " to " + releases[-1] + "). Update the Modern UI: run ./update-modern-ui.sh in the "
-            "mailcow directory, or see docs/compatibility.md."
+            "mailcow's database schema " + found + " is newer than this version of the Modern UI supports (up to "
+            + newest + ", the schema of mailcow " + releases[-1] + "). Update the Modern UI: run "
+            "./update-modern-ui.sh in the mailcow directory, or see docs/compatibility.md."
         )
-    raise InstallError("Update mailcow to " + releases[0] + " or later (up to " + releases[-1] + ") before installing this addon.")
+    raise InstallError(
+        "Update mailcow to " + releases[0] + " or later before installing this addon. This version supports "
+        "mailcow up to database schema " + newest + ": " + releases[-1] + ", and later releases that keep "
+        "that schema."
+    )
 
 
 def forget_dockerapi_ca(directory):
